@@ -31,7 +31,7 @@
   $('#phone').innerHTML = `<div class="glass"><div class="bar"><span>9:41</span><span></span></div><i class="isle"></i>
     <div class="v on"><div class="lbl">GOLD, XAU/USD<em data-live hidden><i class="dot"></i>LIVE</em></div><div class="px"><span class="roll" data-roll="oz"></span></div><div class="dim">per troy ounce, 24K</div>
       <div class="rg">${['1D', '1W', '1M', '3M', '6M', '1Y', '5Y'].map(r => `<span>${r}</span>`).join('')}</div>
-      <svg class="ch" viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd54a" stop-opacity=".34"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></linearGradient></defs><path class="ar" d="${LINE}V150H0Z" fill="url(#fade)"/><path class="ln" pathLength="1" d="${LINE}"/></svg>
+      <div class="cw"><svg class="ch" viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd54a" stop-opacity=".34"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></linearGradient></defs><path class="ar" d="${LINE}V150H0Z" fill="url(#fade)"/><path class="ln" d="${LINE}"/></svg><i class="pen"></i></div>
       <div class="st">${[24, 22, 18].map(k => `<div><small>${k}K gram</small><span data-gram="${k}"></span></div>`).join('')}</div></div>
     <div class="v"><div class="t">Portfolio</div><div class="hd"><small>Total value</small><b data-total></b><span class="gain" data-gain></span></div>
       ${HOLD.map((h, i) => `<div class="rw" style="--i:${i}"><span class="ig${h[4] ? ' c' : ''}"></span><span>${h[0]}<small>${h[2]}</small></span><span><span data-hold="${i}"></span><small class="gain" data-up="${i}"></small></span></div>`).join('')}</div>
@@ -82,6 +82,9 @@
   $('#slide').addEventListener('input', () => { $('#grams').value = $('#slide').value; sum(); });
   $('#karats').addEventListener('change', sum);
 
+  // uncover a chart from left to right
+  const wipe = (el, p) => el.style.clipPath = p >= 1 ? 'none' : `inset(-12px ${(100 - p * 100).toFixed(2)}% -12px -12px)`;
+
   // ---- chart you can slide along ----
   const chart = (() => {
     const box = $('#chart .plot'), svg = $('svg', box), tip = $('output', box), N = 72;
@@ -92,18 +95,29 @@
       const end = out[N - 1]; return out.map((v, i) => v + (1 - end) * (i / (N - 1)));
     };
     const sets = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, make(v)]));
-    let now = [...sets['1Y']], at = null, id = 0, W = 0, H = 0, pts = [];
+    let now = [...sets['1Y']], at = null, id = 0, W = 0, H = 0, pts = [], shown = 0;      // at: point under the pointer; shown: share of the line drawn so far
+    const pen = $('.pen', box), rule = $('.rule', box);
     $('#chart .ranges').innerHTML = Object.keys(R).map(k => `<button type="button" aria-pressed="${k === '1Y'}">${k}</button>`).join('');
     const draw = () => {
       W = box.clientWidth; H = box.clientHeight; if (!W) return;
       const lo = Math.min(...now), hi = Math.max(...now), pad = 26;
       pts = now.map((v, i) => [i / (N - 1) * W, H - 34 - (v - lo) / (hi - lo || 1) * (H - 34 - pad * 2)]);
-      const d = 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L'), p = at === null ? null : pts[at];
+      const d = 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L');
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e9c65c" stop-opacity=".32"/><stop offset="1" stop-color="#e9c65c" stop-opacity="0"/></linearGradient></defs><path d="${d}V${H}H0Z" fill="url(#cg)"/><path d="${d}" fill="none" stroke="#e9c65c" stroke-width="3" stroke-linejoin="round"/>${p ? `<path d="M${p[0]} 40V${H}" stroke="#fbe9a9" stroke-opacity=".5"/><circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#15120d" stroke="#fbe9a9" stroke-width="3"/>` : ''}`;
-      box.classList.toggle('live', !!p);
-      if (p) { tip.textContent = usd(now[at] * (live ?? EXAMPLE), 0); tip.style.transform = `translateX(${clamp(p[0] - tip.offsetWidth / 2, 12, W - tip.offsetWidth - 12)}px)`; }
+      svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e9c65c" stop-opacity=".32"/><stop offset="1" stop-color="#e9c65c" stop-opacity="0"/></linearGradient></defs><path d="${d}V${H}H0Z" fill="url(#cg)"/><path d="${d}" fill="none" stroke="#e9c65c" stroke-width="3" stroke-linejoin="round"/>`;
+      mark();
     };
+    // the dot and its price: under the pointer, or riding the tip of the line while it draws
+    const mark = () => {
+      const end = shown * (N - 1), on = W && (at !== null || shown > .015 && shown < .985);
+      box.classList.toggle('live', !!on); if (!on) return;
+      const f = Math.min(at ?? end, end), i = Math.min(N - 2, Math.floor(f)), k = f - i, mix = (a, b) => a + (b - a) * k;
+      const x = mix(pts[i][0], pts[i + 1][0]), y = mix(pts[i][1], pts[i + 1][1]);
+      pen.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; rule.style.transform = `translateX(${x.toFixed(1)}px)`;
+      tip.textContent = usd(mix(now[i], now[i + 1]) * (live ?? EXAMPLE), 0);
+      tip.style.transform = `translateX(${clamp(x - tip.offsetWidth / 2, 12, W - tip.offsetWidth - 12).toFixed(1)}px)`;
+    };
+    const show = p => { shown = p; wipe(svg, p); mark(); };
     $('#chart .ranges').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       $$('#chart .ranges button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -111,11 +125,11 @@
       const step = t => { const k = CALM.matches ? 1 : clamp((t - t0) / 650, 0, 1), e = 1 - (1 - k) ** 4; now = from.map((v, i) => v + (to[i] - v) * e); draw(); if (k < 1) id = requestAnimationFrame(step); };
       id = requestAnimationFrame(step);
     });
-    const move = e => { const b = box.getBoundingClientRect(); at = Math.round(clamp((e.clientX - b.left) / b.width, 0, 1) * (N - 1)); draw(); };
+    const move = e => { const b = box.getBoundingClientRect(); at = Math.round(clamp((e.clientX - b.left) / b.width, 0, 1) * (N - 1)); mark(); };
     box.addEventListener('pointermove', move); box.addEventListener('pointerdown', move);
-    for (const n of ['pointerleave', 'pointercancel']) box.addEventListener(n, () => { at = null; draw(); });
+    for (const n of ['pointerleave', 'pointercancel']) box.addEventListener(n, () => { at = null; mark(); });
     const ro = new ResizeObserver(draw); ro.observe(box);
-    return { draw };
+    return { draw, show };
   })();
 
   // ---- currencies ----
@@ -133,6 +147,38 @@
 
   const dawn = $('#dawn'); sky(dawn, () => { const b = dawn.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * .45]; });
 
+  // ---- charts draw themselves as you scroll to them, and again each time you come back ----
+  const cw = $('.cw'), ink = $('svg', cw), nib = $('.pen', cw), path = LINE.match(/\d+/g).map(Number);
+  const trace = p => {
+    const x = p * 400; let i = 0; while (i < path.length - 4 && path[i + 2] < x) i += 2;
+    const y = path[i + 1] + (path[i + 3] - path[i + 1]) * (x - path[i]) / (path[i + 2] - path[i]);
+    wipe(ink, p); cw.classList.toggle('live', p > .01 && p < .985);
+    nib.style.transform = `translate(${(p * cw.clientWidth).toFixed(1)}px,${(y / 150 * cw.clientHeight).toFixed(1)}px)`;
+  };
+  // 0 when a third of it is on screen, 1 once it sits a little above the middle
+  const reach = el => h => { const b = el.getBoundingClientRect(), a = h - b.height * .35, z = h * .4 - b.height * .5; return clamp((a - b.top) / (a - z), 0, 1); };
+  const lines = [
+    { at: h => clamp((h * .35 - story.getBoundingClientRect().top) / (h * .75), 0, 1), show: trace },
+    { at: reach($('#chart .plot')), show: chart.show },
+    { at: reach($('.wid')), show: p => wipe($('.wid svg'), p) },
+  ].map(l => ({ ...l, seen: 0, goal: 0, p: 0 }));
+  let pulse = 0, then = 0, rest = 0;
+  const run = () => { if (!pulse) { then = performance.now(); pulse = requestAnimationFrame(trail); } };
+  const trail = t => {
+    const dt = clamp((t - then) / 1000, 0, .05); then = t; pulse = 0;
+    for (const l of lines) {
+      const gap = l.goal - l.p; if (!gap) continue;
+      l.p = CALM.matches || Math.abs(gap) < .002 ? l.goal : l.p + clamp(gap * (1 - Math.exp(-dt * 8)), -dt * 3, dt * .9);
+      l.show(l.p); if (l.p !== l.goal) pulse = 1;
+    }
+    if (pulse) pulse = requestAnimationFrame(trail);
+  };
+  const reachAll = h => {
+    for (const l of lines) { l.seen = l.at(h); l.goal = CALM.matches ? 1 : l.seen && Math.max(l.goal, l.seen); }
+    run(); clearTimeout(rest);
+    rest = setTimeout(() => { for (const l of lines) if (l.seen > .25) l.goal = 1; run(); }, 450);      // stopped to look: finish the line
+  };
+
   // ---- scroll: the coin sets, the hills part, the story turns ----
   const story = $('.story'), steps = $$('.step'), views = $$('.v'), ticks = $$('.ticks button'), hills = $$('.hill'), say = $('.say');
   let step = -1, queued = false;
@@ -147,10 +193,12 @@
     }
     const b = story.getBoundingClientRect(), n = clamp(Math.floor(-b.top / Math.max(1, b.height - h) * 4), 0, 3);
     if (n !== step) {
+      if (!n && step > 0) lines[0].p = 0;      // back to the first screen: draw it again
       step = n; story.dataset.step = n;
       for (const set of [steps, views]) set.forEach((el, i) => { el.classList.toggle('on', i === n); el.classList.toggle('past', i < n); });
       ticks.forEach((t, i) => i === n ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
     }
+    reachAll(h);
   };
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
   addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
@@ -163,6 +211,7 @@
   // ---- light follows the pointer across cards ----
   $$('.tile,.card').forEach(el => el.addEventListener('pointermove', e => { const b = el.getBoundingClientRect(); el.style.setProperty('--mx', e.clientX - b.left + 'px'); el.style.setProperty('--my', e.clientY - b.top + 'px'); }, { passive: true }));
 
+  for (const l of lines) l.show(0);
   paint(); onScroll(); refresh();
   setInterval(refresh, 30000); addEventListener('visibilitychange', refresh);
   $$('[data-metal]').forEach(e => quote(e.dataset.metal).then(p => e.textContent = usd(p)).catch(() => {}));
