@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold Pricer</title>
+<meta name="description" content="Gold Pricer is a free iPhone app that shows the live gold price and what your own bars and coins are worth.">
+<meta name="apple-itunes-app" content="app-id=6787368502">
+<meta name="theme-color" content="#e9c65c">
+<link rel="canonical" href="https://moussabeidas.github.io/gold-tracker/">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gold Pricer: know what your gold is worth">
+<meta property="og:description" content="The live gold price and the value of your own gold, on your iPhone. Free to download.">
+<meta property="og:url" content="https://moussabeidas.github.io/gold-tracker/">
+<meta property="og:image" content="https://moussabeidas.github.io/gold-tracker/assets/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="nav">
+  <nav class="pill" aria-label="Main">
+    <a class="brand" href="#top"><img src="assets/touch-icon.png" alt="" width="36" height="36"><span>Gold Pricer</span></a>
+    <ul><li><a href="#app">The app</a></li><li><a href="#worth">Calculator</a></li><li><a href="#questions">Questions</a></li></ul>
+    <span class="ticker" data-live hidden><i class="dot"></i><span class="roll" data-roll="oz"></span></span>
+    <a class="get" href="https://apps.apple.com/app/id6787368502">Get the app</a>
+  </nav>
+</header>
+
+<section class="hero" id="top" aria-label="Gold Pricer">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="sun mint" id="sun"><img class="flat" src="assets/coin.jpg" alt="" width="1024" height="1024"><canvas id="coin" role="img" aria-label="The Gold Pricer coin. Drag it to spin it."></canvas><span class="hint" id="hint" aria-hidden="true">Give it a flick</span></div>
+  <div class="wrap say">
+    <h1><span><b>Know what</b></span> <span><b>your gold</b></span> <span><b>is worth</b></span></h1>
+    <p class="sub">The live gold price, and the value of every bar and coin you own. On your iPhone.</p>
+    <div class="act"><a class="btn" href="https://apps.apple.com/app/id6787368502">Get it on the App Store</a><p class="now" data-live hidden><i class="dot"></i>Gold right now<strong class="roll" data-roll="oz"></strong><span>per ounce</span></p></div>
+  </div>
+  <svg class="hill back" viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 96 190 34 330 92 560 22 760 104 980 40 1150 96 1310 30 1440 78V210H0Z" fill="#fff1b8"/><path d="M0 102 190 40 330 98 560 28 760 110 980 46 1150 102 1310 36 1440 84V210H0Z" fill="#c99c35"/></svg>
+  <svg class="hill mid" viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130 240 60 470 128 720 52 960 130 1200 62 1440 118V210H0Z" fill="#dcb44f"/><path d="M0 136 240 66 470 134 720 58 960 136 1200 68 1440 124V210H0Z" fill="#a0771f"/></svg>
+  <svg class="hill front" viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150 180 112 420 160 640 104 900 158 1120 110 1300 150 1440 120V210H0Z" fill="#5d430f"/><path d="M0 186 300 150 620 190 920 152 1200 188 1440 158V212H0Z" fill="#0c0a07"/></svg>
+</section>
+
+<main id="main">
+<section class="story" id="app" data-step="0">
+  <div class="pin">
+    <div class="halo" aria-hidden="true"></div>
+    <div class="words">
+      <article class="step on"><h2>The price, as it moves</h2><p>Open the app and there it is: gold, right now, in dollars, dirhams, lira, rupees or any of 45+ currencies.</p></article>
+      <article class="step"><h2>Every piece you own</h2><p>Add a bar or coin once. Gold Pricer looks up the price on the day you bought it and shows what it has gained or lost since.</p></article>
+      <article class="step"><h2>Every karat, per gram</h2><p>From 24K down to 10K. Know the number before you walk into the shop.</p></article>
+      <article class="step"><h2>A tap on the shoulder</h2><p>A morning brief on how gold moved overnight, and an alert when it rallies or drops.</p></article>
+      <div class="ticks" role="group" aria-label="App tour"><button type="button" aria-label="Live price" aria-current="true"></button><button type="button" aria-label="Portfolio"></button><button type="button" aria-label="Karats"></button><button type="button" aria-label="Alerts"></button></div>
+    </div>
+    <div class="stand"><div class="ph" id="phone" role="img" aria-label="Gold Pricer on an iPhone"></div></div>
+  </div>
+</section>
+
+<section class="bento">
+  <div class="wrap">
+    <h2 class="rise">Made for people who own gold</h2>
+    <div class="grid">
+      <article class="tile wide rise" id="chart"><div class="head"><div><h3>One day to five years</h3><p>Slide along the line to read any moment.</p></div><div class="ranges" role="group" aria-label="Chart range"></div></div><div class="plot"><svg aria-hidden="true"></svg><output></output></div></article>
+      <article class="tile rise cash"><h3>In your currency</h3><p>Choose from more than 45.</p><div class="belt" aria-hidden="true"><div></div><div></div></div></article>
+      <article class="tile rise scan"><div class="shot" aria-hidden="true"><svg viewBox="46 0 148 170"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".45" stop-color="#e3b94a"/><stop offset="1" stop-color="#9a6f17"/></linearGradient></defs><rect x="74" y="14" width="92" height="142" rx="9" fill="url(#g1)"/><rect x="80" y="20" width="80" height="130" rx="6" fill="none" stroke="#fff3c4" stroke-opacity=".7"/><g fill="#6b4c0c" font-family="Marcellus,Georgia,serif" text-anchor="middle"><text x="120" y="66" font-size="26">100 g</text><text x="120" y="94" font-size="13">FINE GOLD</text><text x="120" y="120" font-size="19">999.9</text></g><g fill="none" stroke="#ffd95e" stroke-width="3" stroke-linecap="round"><path d="M52 26V12Q52 6 58 6H72M168 6h14q6 0 6 6v14M188 144v14q0 6-6 6h-14M72 164H58q-6 0-6-6v-14"/></g><rect class="beam" x="58" y="8" width="124" height="3" rx="1.5" fill="#fff6cf"/></svg><dl><div><dt>Weight</dt><dd>100 g</dd></div><div><dt>Purity</dt><dd>999.9</dd></div></dl></div><h3>Snap it</h3><p>Photograph a bar or coin and the details fill themselves in.</p></article>
+      <article class="tile rise wall"><div class="home" aria-hidden="true"><div class="wid"><span>Gold</span><b data-px="oz">$3,770</b><small>per ounce</small><svg viewBox="0 0 120 34"><path pathLength="1" d="M2 28 16 24 28 27 40 18 54 20 66 13 80 16 94 8 106 10 118 4"/></svg></div></div><h3>On your Home Screen</h3><p>Widgets for your Home and Lock Screen, so a glance is enough.</p></article>
+      <article class="tile rise metals"><ul><li><i style="--a:#f5f7fa;--b:#8e96a3"></i>Silver<b data-metal="XAG"></b></li><li><i style="--a:#fbfbf7;--b:#a3a49d"></i>Platinum<b data-metal="XPT"></b></li><li><i style="--a:#e9e4da;--b:#85807a"></i>Palladium<b data-metal="XPD"></b></li></ul><h3>The whole family</h3><p>Silver, platinum and palladium, right beside gold.</p></article>
+    </div>
+    <p class="note">The holdings and charts on this page are examples. <span data-live hidden>Prices marked with a green dot are live.</span></p>
+  </div>
+</section>
+
+<section class="worth" id="worth">
+  <div class="wrap">
+    <div class="mint disc"><img class="flat" src="assets/coin.jpg" alt="" loading="lazy" width="1024" height="1024"><canvas id="stamp" aria-hidden="true"></canvas></div>
+    <form id="calc">
+      <h2>What is yours worth?</h2>
+      <label for="grams">Weight in grams</label>
+      <div class="weigh"><input id="grams" type="number" inputmode="decimal" min="0" max="100000" step="any" value="20"><input id="slide" type="range" min="1" max="200" step="1" value="20" aria-label="Weight in grams"></div>
+      <fieldset><legend>Karat</legend><div class="karats" id="karats"></div></fieldset>
+      <div class="sum" aria-live="polite"><div class="big" id="big"></div><p id="detail"></p></div>
+    </form>
+  </div>
+</section>
+
+<section class="pair">
+  <div class="wrap duo">
+    <article class="card rise"><h2>Your gold stays your business</h2><p>What you own, what you paid and the photos you take stay on your iPhone. They are never uploaded.</p><ul><li>No ads</li><li>No tracking across other apps or sites</li><li>No selling of your data</li></ul></article>
+    <article class="card pro rise"><h2>Go further with Pro</h2><p>Gold Pricer is free, with room for two holdings. Pro is an optional subscription.</p><ul><li>Unlimited holdings</li><li>Alerts at the exact price you choose</li><li>Your gold’s value over time</li><li>A portfolio widget for your Home Screen</li></ul></article>
+  </div>
+</section>
+
+<section class="ask" id="questions">
+  <div class="wrap cols">
+    <h2 class="rise">Questions</h2>
+    <div>
+      <details name="q" open><summary>Where is my portfolio stored?</summary><p>On your iPhone. That keeps it private, and it also means deleting the app deletes your portfolio.</p></details>
+      <details name="q"><summary>Is Gold Pricer free?</summary><p>Yes. The live price, charts and two holdings are free. Pro is optional, and the app shows its price in your currency.</p></details>
+      <details name="q"><summary>Can I track more without paying?</summary><p>Invite a friend with your link and you both get an extra slot.</p></details>
+      <details name="q"><summary>How do I cancel Pro?</summary><p>Apple manages subscriptions. Open Settings, tap your name, then Subscriptions. You can also go to Profile in the app and choose Manage or Cancel Pro.</p></details>
+      <details name="q"><summary>How do I move Pro to a new iPhone?</summary><p>Open the upgrade screen on the new phone and tap Restore Purchases.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="end">
+  <canvas id="dawn" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2 class="rise">See what yours is worth today</h2>
+    <a class="btn rise" href="https://apps.apple.com/app/id6787368502">Get it on the App Store</a>
+    <p class="rise">Free to download. iPhone, iOS 16 or later.</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><p>Prices are for information only and are not financial advice.</p><div><a href="https://apps.apple.com/app/id6787368502">App Store</a><a href="https://moussabeidas.github.io/gold-tracker/support.html">Support</a><a href="https://moussabeidas.github.io/gold-tracker/privacy.html">Privacy</a></div></div></footer>
+<script src="assets/coin.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
