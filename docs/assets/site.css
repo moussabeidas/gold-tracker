@@ -48,7 +48,7 @@ img{height:auto}
 /* hero */
 .hero{position:relative;min-height:max(100svh,640px);display:grid;align-items:center;overflow:clip;color:var(--ink);background:radial-gradient(60% 75% at 74% 44%,rgb(255 246 205/.9),rgb(255 246 205/0) 70%),repeating-conic-gradient(from 2deg at 74% 44%,#e3bd50 0 2.2deg,#efd27a 2.2deg 5.4deg,#e8c65f 5.4deg 7.4deg,#f1d784 7.4deg 10deg)}
 #sky{position:absolute;inset:0;width:100%;height:100%}
-.say{max-width:1600px;position:relative;z-index:6;pointer-events:none;padding-block:90px clamp(110px,12vw,180px)}
+.say{max-width:1600px;position:relative;z-index:6;pointer-events:none;padding-block:90px clamp(140px,12vw,180px)}
 .say a,.say p{pointer-events:auto}
 h1{font-size:clamp(54px,min(8.2vw,13.4svh),136px);line-height:.98;letter-spacing:-.024em;margin-left:-.04em}
 h1 span{display:block;overflow:clip;padding:.06em .06em .12em;margin:-.06em -.06em -.12em}
@@ -77,9 +77,9 @@ h1 span:nth-child(3) b{animation-delay:160ms}
 .mint:not(.gl) .hint{display:none}
 .hint.gone{opacity:0!important;animation:none}
 .hill{position:absolute;left:-1%;width:102%;max-width:none;bottom:-1px;pointer-events:none;will-change:transform}
-.hill.back{z-index:3;height:clamp(130px,15.5vw,250px)}
-.hill.mid{z-index:4;height:clamp(100px,12vw,190px)}
-.hill.front{z-index:5;height:clamp(66px,8vw,124px);bottom:-2px}
+.hill.back{z-index:3;height:clamp(110px,min(15.5vw,23svh),250px)}
+.hill.mid{z-index:4;height:clamp(84px,min(12vw,17.8svh),190px)}
+.hill.front{z-index:5;height:clamp(58px,min(8vw,11.8svh),124px);bottom:-2px}
 main{position:relative;z-index:7;background:var(--black);margin-top:-2px}
 
 /* story */
