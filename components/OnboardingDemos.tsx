@@ -16,6 +16,10 @@ import Animated, {
 } from "react-native-reanimated";
 
 import Colors from "@/constants/colors";
+import { ONBOARDING_COPY, type OnboardingCopy } from "@/lib/onboardingCopy";
+
+type DemoCopy = OnboardingCopy["demo"];
+const DEFAULT_COPY: DemoCopy = ONBOARDING_COPY.en.demo;
 
 // Looping motion mockups for the first-launch intro. Each demo plays the
 // real feature as an animation of the app's own UI — no bundled video, so
@@ -89,7 +93,7 @@ function GoldBar() {
  * Step-1 demo: the camera scans a bar, the shutter fires, and the add-gold
  * form fills itself from the photo — exactly what lib/goldVision.ts does.
  */
-export function DemoScan() {
+export function DemoScan({ copy = DEFAULT_COPY }: { copy?: DemoCopy }) {
   const t = useCycle();
 
   // Sweeping scan line during the first quarter of the cycle.
@@ -131,20 +135,20 @@ export function DemoScan() {
 
       <View style={styles.formCol}>
         <Animated.View style={[styles.formRow, row1]}>
-          <Text style={styles.formLabel}>Name</Text>
-          <Text style={styles.formValue}>PAMP Suisse bar</Text>
+          <Text style={styles.formLabel}>{copy.name}</Text>
+          <Text style={styles.formValue} numberOfLines={1}>{copy.barName}</Text>
         </Animated.View>
         <Animated.View style={[styles.formRow, row2]}>
-          <Text style={styles.formLabel}>Weight</Text>
+          <Text style={styles.formLabel}>{copy.weight}</Text>
           <Text style={styles.formValue}>100 g</Text>
         </Animated.View>
         <Animated.View style={[styles.formRow, row3]}>
-          <Text style={styles.formLabel}>Purity</Text>
+          <Text style={styles.formLabel}>{copy.purity}</Text>
           <Text style={styles.formValue}>24k · 999.9</Text>
         </Animated.View>
         <Animated.View style={[styles.scanBadge, badge]}>
           <Feather name="check-circle" size={13} color={Colors.dark.positive} />
-          <Text style={styles.scanBadgeText}>Read from your photo</Text>
+          <Text style={styles.scanBadgeText} numberOfLines={1}>{copy.readFromPhoto}</Text>
         </Animated.View>
       </View>
     </View>
@@ -152,7 +156,13 @@ export function DemoScan() {
 }
 
 /** Step-2 demo: the two push notifications users actually receive. */
-export function DemoAlerts({ priceText }: { priceText?: string | null }) {
+export function DemoAlerts({
+  priceText,
+  copy = DEFAULT_COPY,
+}: {
+  priceText?: string | null;
+  copy?: DemoCopy;
+}) {
   const t = useCycle();
   const first = usePhaseStyle(t, 0.05, 0.48, -26);
   const second = usePhaseStyle(t, 0.52, 0.95, -26);
@@ -164,8 +174,8 @@ export function DemoAlerts({ priceText }: { priceText?: string | null }) {
       </View>
       <View style={{ flex: 1 }}>
         <View style={styles.notifTopRow}>
-          <Text style={styles.notifApp}>GOLD PRICER</Text>
-          <Text style={styles.notifTime}>now</Text>
+          <Text style={styles.notifApp}>{copy.appName}</Text>
+          <Text style={styles.notifTime}>{copy.now}</Text>
         </View>
         <Text style={styles.notifTitle}>{title}</Text>
         <Text style={styles.notifBody} numberOfLines={2}>
@@ -179,13 +189,13 @@ export function DemoAlerts({ priceText }: { priceText?: string | null }) {
   return (
     <View style={[styles.frame, styles.notifFrame]}>
       {banner(
-        "Gold is rallying 📈",
-        `Up 1.8% today — ${price}. Your holdings just gained value.`,
+        copy.rallyTitle,
+        copy.rallyBody(price),
         [first, styles.notifAbs]
       )}
       {banner(
-        "Your morning gold brief ☀️",
-        `Gold opens at ${price}. Fed comments lift bullion demand…`,
+        copy.briefTitle,
+        copy.briefBody(price),
         [second, styles.notifAbs]
       )}
     </View>
@@ -196,9 +206,11 @@ export function DemoAlerts({ priceText }: { priceText?: string | null }) {
 export function DemoWidget({
   priceText,
   changeText,
+  copy = DEFAULT_COPY,
 }: {
   priceText?: string | null;
   changeText?: string | null;
+  copy?: DemoCopy;
 }) {
   const pop = useSharedValue(0);
   const float = useSharedValue(0);
@@ -236,11 +248,11 @@ export function DemoWidget({
       </View>
       <Animated.View style={[styles.widget, widgetStyle]}>
         <View style={styles.widgetTopRow}>
-          <Text style={styles.widgetLabel}>GOLD</Text>
+          <Text style={styles.widgetLabel}>{copy.widgetGold}</Text>
           <View style={styles.liveDotSmall} />
         </View>
         <Text style={styles.widgetPrice}>{priceText ?? "$4,300"}</Text>
-        <Text style={styles.widgetChange}>{changeText ?? "+1.8% today"}</Text>
+        <Text style={styles.widgetChange}>{changeText ?? copy.widgetChange}</Text>
         <View style={styles.widgetChart}>
           {bars.map((h, i) => (
             <View key={i} style={[styles.widgetBar, { height: h }]} />
@@ -403,6 +415,9 @@ const styles = StyleSheet.create({
     color: Colors.dark.textSecondary,
   },
   formValue: {
+    flexShrink: 1,
+    marginLeft: 8,
+    textAlign: "right",
     fontSize: 12.5,
     fontFamily: "Inter_700Bold",
     color: Colors.dark.text,

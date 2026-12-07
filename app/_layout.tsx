@@ -9,12 +9,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
+// Must load before anything writes storage: it tells a fresh install
+// (empty storage) from an update (populated) at module load.
+import { nextOnboardingAction } from "@/lib/onboarding";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SplashAnimation } from "@/components/SplashAnimation";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
@@ -42,9 +44,9 @@ function PortfolioWrapper({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Opens the first-launch intro once. Waits a beat so the custom splash
- * covers the transition, and stands down if a deep link (invite, etc.)
- * has already navigated somewhere.
+ * Opens the new-user intro or, after an update, the one-time feature tour.
+ * Waits a beat so the custom splash covers the transition, and stands down
+ * if a deep link (invite, etc.) has already navigated somewhere.
  */
 function OnboardingGate() {
   const pathname = usePathname();
@@ -52,10 +54,10 @@ function OnboardingGate() {
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const done = await AsyncStorage.getItem("onboarding_v1_done");
-        if (cancelled || done) return;
+        const action = await nextOnboardingAction();
+        if (cancelled || action === "none") return;
         if (pathname === "/" || pathname === "/index") {
-          router.push("/welcome");
+          router.push({ pathname: "/welcome", params: { mode: action } });
         }
       } catch {}
     }, 700);

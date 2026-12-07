@@ -1,16 +1,15 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, Alert } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import Colors from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { SpinningCoin } from "@/components/SpinningCoin";
-import { useGoldPrice } from "@/context/GoldPriceContext";
+import { useGoldPrice, TROY_OUNCE_GRAMS } from "@/context/GoldPriceContext";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSubscription } from "@/context/SubscriptionContext";
 import {
@@ -19,6 +18,9 @@ import {
   requestAlertPermission,
 } from "@/lib/alerts";
 import { track } from "@/lib/analytics";
+import { markOnboardingComplete } from "@/lib/onboarding";
+import { shouldOfferPro, type OnboardingExit as Exit } from "@/lib/onboardingDecision";
+import { ONBOARDING_COPY, deviceLang } from "@/lib/onboardingCopy";
 import {
   DemoScan,
   DemoAlerts,
@@ -26,16 +28,14 @@ import {
   DemoSpark,
 } from "@/components/OnboardingDemos";
 
-export const ONBOARDING_KEY = "onboarding_v1_done";
-
-export async function markOnboardingDone(): Promise<void> {
-  try {
-    await AsyncStorage.setItem(ONBOARDING_KEY, "1");
-  } catch {}
-}
-
-type Step = 0 | 1 | 2 | 3;
-const LAST_STEP: Step = 3;
+type Mode = "intro" | "tour";
+const PAGE_COUNT = 6;
+const LAST = PAGE_COUNT - 1;
+const PURITIES: [string, number][] = [
+  ["24K", 24],
+  ["22K", 22],
+  ["18K", 18],
+];
 
 function Point({ icon, text }: { icon: string; text: string }) {
   return (
@@ -49,37 +49,51 @@ function Point({ icon, text }: { icon: string; text: string }) {
 }
 
 /**
- * First-launch intro: what the app does and the three actions that make it
- * useful (add gold, enable alerts, add the widget). Shown once; replayable
- * from Profile.
+ * Six short pages covering every feature, in two modes:
+ * - "intro" for new installs: offers alert setup and ends with the Pro offer.
+ * - "tour" for people updating, and for replays from Profile: informational
+ *   only — no setup prompts, and no Pro offer unless they tap for it.
+ * Finishing or skipping either marks both done (lib/onboarding).
  */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ mode?: string; replay?: string }>();
+  const mode: Mode = params.mode === "intro" ? "intro" : "tour";
+  const replay = params.replay === "1";
+  const t = useMemo(() => ONBOARDING_COPY[deviceLang()], []);
   const { anchorPrice } = useGoldPrice();
   const { fmt } = useCurrency();
   const { isPro } = useSubscription();
-  const [step, setStep] = useState<Step>(0);
+  const [step, setStep] = useState(0);
   const [alertsOn, setAlertsOn] = useState(false);
 
-  const goTo = (next: Step) => {
+  useEffect(() => {
+    track("onboarding_start", { mode, replay });
+    loadAlertPrefs()
+      .then((p) => setAlertsOn(p.bigMoves || p.dailyBrief || p.enabled))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const goTo = (next: number) => {
     Haptics.selectionAsync();
-    track("onboarding_step", { step: next });
+    track("onboarding_step", { step: next, mode });
     setStep(next);
   };
 
-  const finish = async (action: "add_gold" | "explore") => {
+  const finish = async (action: Exit) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    track("onboarding_done", { action, alerts_enabled: alertsOn });
-    await markOnboardingDone();
+    track("onboarding_done", { action, mode, step, alerts_enabled: alertsOn });
+    await markOnboardingComplete();
     router.back();
+    const next = (fn: () => void) => setTimeout(fn, 400);
     if (action === "add_gold") {
       // The Pro offer follows their first saved gold (see add-purchase).
-      setTimeout(() => router.push("/add-purchase"), 350);
-    } else if (!isPro) {
-      setTimeout(
-        () => router.push({ pathname: "/paywall", params: { from: "onboarding" } }),
-        450
-      );
+      next(() => router.push("/add-purchase"));
+    } else if (action === "alert_settings") {
+      next(() => router.push("/alerts-settings"));
+    } else if (shouldOfferPro(mode, action, isPro)) {
+      next(() => router.push({ pathname: "/paywall", params: { from: "onboarding" } }));
     }
   };
 
@@ -102,78 +116,94 @@ export default function WelcomeScreen() {
 
   const livePrice = anchorPrice > 0 ? fmt(anchorPrice) : null;
   const compactPrice = anchorPrice > 0 ? fmt(Math.round(anchorPrice)) : null;
+  const perGram = anchorPrice > 0 ? anchorPrice / TROY_OUNCE_GRAMS : 0;
 
   const pages = [
-    // 0 — welcome
+    // 1 — live price, charts, news
     <>
-      <SpinningCoin size={84} periodMs={5000} />
-      <Text style={styles.eyebrow}>WELCOME TO GOLD PRICER</Text>
-      <Text style={styles.title}>Your gold, priced live</Text>
+      <SpinningCoin size={80} periodMs={5000} />
+      <Text style={styles.eyebrow}>{mode === "intro" ? t.welcomeEyebrow : t.tourEyebrow}</Text>
+      <Text style={styles.title}>{mode === "intro" ? t.welcomeTitle : t.tourTitle}</Text>
       {livePrice ? (
         <View style={styles.priceChip}>
           <View style={styles.liveDot} />
-          <Text style={styles.priceChipText}>{livePrice} / oz right now</Text>
+          <Text style={styles.priceChipText}>{t.perOzNow(livePrice)}</Text>
         </View>
       ) : null}
       <DemoSpark />
-      <Text style={styles.body}>
-        Live spot prices, your portfolio's real value, and alerts when the
-        market moves — in your currency.
-      </Text>
+      <Text style={styles.body}>{mode === "intro" ? t.welcomeBody : t.tourBody}</Text>
     </>,
-    // 1 — add gold (photo scan demo)
+    // 2 — purities, metals, currencies
     <>
-      <Text style={styles.eyebrow}>STEP 1</Text>
-      <Text style={styles.title}>Snap it. We read it.</Text>
-      <DemoScan />
-      <Text style={styles.body}>
-        Point your camera at a bar or coin — the stamps are read on your
-        phone and the details fill themselves. Or type them in; jewelry
-        works too.
-      </Text>
-      <View style={styles.points}>
-        <Point icon="trending-up" text="See what it's worth, updated live" />
-        <Point icon="dollar-sign" text="Track profit vs. what you paid" />
+      <Text style={styles.title}>{t.marketsTitle}</Text>
+      <View style={styles.purityList}>
+        {PURITIES.map(([karat, n], i) => (
+          <View
+            key={karat}
+            style={[styles.purityRow, i < PURITIES.length - 1 && styles.purityRowBorder]}
+          >
+            <Text style={styles.karat}>{karat}</Text>
+            <Text style={styles.purityLabel}>{t.perGram}</Text>
+            <Text style={styles.purityPrice}>
+              {perGram > 0 ? fmt((perGram * n) / 24) : "—"}
+            </Text>
+          </View>
+        ))}
       </View>
+      <Text style={styles.body}>{t.marketsBody}</Text>
     </>,
-    // 2 — alerts (notification demo)
+    // 3 — portfolio, photo scan, purchase-day price
     <>
-      <Text style={styles.eyebrow}>STEP 2</Text>
-      <Text style={styles.title}>Never miss a move</Text>
-      <DemoAlerts priceText={compactPrice} />
-      <Text style={styles.body}>
-        A ping when gold rallies or drops and a morning brief with price and
-        news. With Pro, alerts at the exact price you choose.
-      </Text>
+      <Text style={styles.title}>{t.scanTitle}</Text>
+      <DemoScan copy={t.demo} />
+      <Text style={styles.body}>{t.scanBody}</Text>
+    </>,
+    // 4 — alerts and the morning brief
+    <>
+      <Text style={styles.title}>{t.alertsTitle}</Text>
+      <DemoAlerts priceText={compactPrice} copy={t.demo} />
+      <Text style={styles.body}>{t.alertsBody}</Text>
       {alertsOn ? (
         <View style={styles.enabledChip}>
           <Feather name="check-circle" size={16} color={Colors.dark.positive} />
-          <Text style={styles.enabledText}>Alerts are on</Text>
+          <Text style={styles.enabledText}>{t.alertsOn}</Text>
         </View>
+      ) : mode === "intro" ? (
+        <AnimatedPressable scaleDown={0.97} style={styles.secondaryCta} onPress={enableAlerts}>
+          <Feather name="bell" size={15} color={Colors.dark.gold} />
+          <Text style={styles.secondaryCtaText}>{t.turnOnAlerts}</Text>
+        </AnimatedPressable>
       ) : (
         <AnimatedPressable
           scaleDown={0.97}
           style={styles.secondaryCta}
-          onPress={enableAlerts}
+          onPress={() => finish("alert_settings")}
         >
           <Feather name="bell" size={15} color={Colors.dark.gold} />
-          <Text style={styles.secondaryCtaText}>Turn on alerts</Text>
+          <Text style={styles.secondaryCtaText}>{t.openAlertSettings}</Text>
         </AnimatedPressable>
       )}
     </>,
-    // 3 — widget demo + go
+    // 5 — widget, sharing, invites, marketplace
     <>
-      <Text style={styles.eyebrow}>STEP 3</Text>
-      <Text style={styles.title}>Gold on your Home Screen</Text>
-      <DemoWidget
-        priceText={compactPrice}
-        changeText={"+1.8% today"}
-      />
-      <Text style={styles.body}>
-        Touch and hold your Home Screen, tap <Text style={styles.bold}>+</Text>,
-        and search <Text style={styles.bold}>Gold Pricer</Text>. The live
-        price, one glance away — and your portfolio too, with Pro.
-      </Text>
+      <Text style={styles.title}>{t.everywhereTitle}</Text>
+      <DemoWidget priceText={compactPrice} copy={t.demo} />
+      <Text style={styles.body}>{t.everywhereBody}</Text>
+      <Text style={styles.note}>{t.marketplaceSoon}</Text>
+    </>,
+    // 6 — Pro
+    <>
+      <View style={styles.bigIcon}>
+        <Feather name="award" size={38} color={Colors.dark.gold} />
+      </View>
+      <Text style={styles.title}>{isPro ? t.proTitleHave : t.proTitle}</Text>
+      <View style={styles.points}>
+        <Point icon="layers" text={t.proFeatures[0]} />
+        <Point icon="target" text={t.proFeatures[1]} />
+        <Point icon="trending-up" text={t.proFeatures[2]} />
+        <Point icon="grid" text={t.proFeatures[3]} />
+      </View>
+      <Text style={styles.note}>{isPro ? t.proHaveNote : t.proFreeNote}</Text>
     </>,
   ];
 
@@ -185,11 +215,8 @@ export default function WelcomeScreen() {
       ]}
     >
       <View style={styles.dots}>
-        {[0, 1, 2, 3].map((i) => (
-          <View
-            key={i}
-            style={[styles.dot, i === step && styles.dotActive]}
-          />
+        {pages.map((_, i) => (
+          <View key={i} style={[styles.dot, i === step && styles.dotActive]} />
         ))}
       </View>
 
@@ -205,46 +232,37 @@ export default function WelcomeScreen() {
       </Animated.ScrollView>
 
       <View style={styles.footer}>
-        {step < LAST_STEP ? (
-          <AnimatedPressable
-            scaleDown={0.97}
-            style={styles.cta}
-            onPress={() => goTo((step + 1) as Step)}
-          >
-            <Text style={styles.ctaText}>Continue</Text>
-            <Feather
-              name="arrow-right"
-              size={16}
-              color={Colors.dark.background}
-            />
-          </AnimatedPressable>
-        ) : (
+        {step < LAST ? (
           <>
-            <AnimatedPressable
-              scaleDown={0.97}
-              style={styles.cta}
-              onPress={() => finish("add_gold")}
-            >
-              <Feather name="plus" size={16} color={Colors.dark.background} />
-              <Text style={styles.ctaText}>Add my first gold</Text>
+            <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={() => goTo(step + 1)}>
+              <Text style={styles.ctaText}>{t.continue}</Text>
+              <Feather name="arrow-right" size={16} color={Colors.dark.background} />
             </AnimatedPressable>
-            <AnimatedPressable
-              scaleDown={0.97}
-              style={styles.later}
-              onPress={() => finish("explore")}
-            >
-              <Text style={styles.laterText}>Explore first</Text>
+            <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("skip")}>
+              <Text style={styles.laterText}>{t.skip}</Text>
             </AnimatedPressable>
           </>
-        )}
-        {step < LAST_STEP && (
-          <AnimatedPressable
-            scaleDown={0.97}
-            style={styles.later}
-            onPress={() => finish("explore")}
-          >
-            <Text style={styles.laterText}>Skip</Text>
-          </AnimatedPressable>
+        ) : mode === "intro" ? (
+          <>
+            <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={() => finish("add_gold")}>
+              <Feather name="plus" size={16} color={Colors.dark.background} />
+              <Text style={styles.ctaText}>{t.addFirstGold}</Text>
+            </AnimatedPressable>
+            <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("explore")}>
+              <Text style={styles.laterText}>{t.exploreFirst}</Text>
+            </AnimatedPressable>
+          </>
+        ) : (
+          <>
+            <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={() => finish("done")}>
+              <Text style={styles.ctaText}>{t.done}</Text>
+            </AnimatedPressable>
+            {!isPro && (
+              <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("see_pro")}>
+                <Text style={styles.laterText}>{t.seePro}</Text>
+              </AnimatedPressable>
+            )}
+          </>
         )}
       </View>
     </View>
@@ -414,6 +432,50 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     fontFamily: "Inter_700Bold",
     color: Colors.dark.background,
+  },
+  purityList: {
+    alignSelf: "stretch",
+    backgroundColor: Colors.dark.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Colors.dark.border,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+  },
+  purityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 9,
+    gap: 10,
+  },
+  purityRowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.dark.border,
+  },
+  karat: {
+    width: 42,
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    color: Colors.dark.gold,
+  },
+  purityLabel: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: Colors.dark.textSecondary,
+  },
+  purityPrice: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.dark.text,
+    fontVariant: ["tabular-nums"],
+  },
+  note: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: "Inter_400Regular",
+    color: Colors.dark.textTertiary,
+    textAlign: "center",
   },
   later: {
     alignSelf: "center",

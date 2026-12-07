@@ -340,11 +340,11 @@ export default function ProfileScreen() {
           />
           <MenuRow
             icon="play-circle"
-            label="App Intro"
+            label="Feature Tour"
             value="Replay"
             onPress={() => {
               Haptics.selectionAsync();
-              router.push("/welcome");
+              router.push({ pathname: "/welcome", params: { mode: "tour", replay: "1" } });
             }}
             isLast
           />
