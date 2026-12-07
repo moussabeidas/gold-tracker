@@ -63,11 +63,30 @@ CREATE TABLE IF NOT EXISTS subscription_events (
 `);
 
 // Additive migrations for databases created before a column existed.
-try {
-  db.exec("ALTER TABLE users ADD COLUMN country TEXT");
-} catch {
-  // column already exists
+for (const ddl of [
+  "ALTER TABLE users ADD COLUMN country TEXT",
+  "ALTER TABLE events ADD COLUMN device_id TEXT",
+]) {
+  try {
+    db.exec(ddl);
+  } catch {
+    // column already exists
+  }
 }
+
+// One row per app install (random id, no personal data). Most people
+// never sign in, so devices — not users — are the true install base.
+db.exec(`
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  country TEXT,
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_device_time ON events(device_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_devices_seen ON devices(last_seen_at);
+`);
 
 export interface UserRow {
   id: string;
@@ -163,10 +182,44 @@ export function findUserByInviteCode(code: string): UserRow | undefined {
     .get(code.toUpperCase()) as UserRow | undefined;
 }
 
-export function recordEvent(userId: string | null, name: string, props?: unknown): void {
+export function recordEvent(
+  userId: string | null,
+  name: string,
+  props?: unknown,
+  deviceId?: string | null
+): void {
   db.prepare(
-    "INSERT INTO events (id, user_id, name, props, created_at) VALUES (?, ?, ?, ?, ?)"
-  ).run(randomUUID(), userId, name, props ? JSON.stringify(props) : null, Date.now());
+    "INSERT INTO events (id, user_id, device_id, name, props, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run(
+    randomUUID(),
+    userId,
+    deviceId ?? null,
+    name,
+    props ? JSON.stringify(props) : null,
+    Date.now()
+  );
+}
+
+/** Track an install; links it to the account once the person signs in. */
+export function touchDevice(deviceId: string, userId: string | null): { country: string | null } {
+  const now = Date.now();
+  db.prepare(
+    `INSERT INTO devices (id, user_id, created_at, last_seen_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       last_seen_at = excluded.last_seen_at,
+       user_id = COALESCE(excluded.user_id, devices.user_id)`
+  ).run(deviceId, userId, now, now);
+  const row = db.prepare("SELECT country FROM devices WHERE id = ?").get(deviceId) as
+    | { country: string | null }
+    | undefined;
+  return { country: row?.country ?? null };
+}
+
+export function setDeviceCountry(deviceId: string, country: string): void {
+  db.prepare("UPDATE devices SET country = ? WHERE id = ? AND country IS NULL").run(
+    country,
+    deviceId
+  );
 }
 
 export function hasEvent(userId: string, name: string): boolean {
@@ -203,6 +256,7 @@ export function deleteUser(userId: string): void {
       userId
     );
     db.prepare("UPDATE users SET referred_by = NULL WHERE referred_by = ?").run(userId);
+    db.prepare("UPDATE devices SET user_id = NULL WHERE user_id = ?").run(userId);
     db.prepare("DELETE FROM users WHERE id = ?").run(userId);
   });
   wipe();

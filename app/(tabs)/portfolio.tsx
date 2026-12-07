@@ -25,7 +25,6 @@ import { useGoldPrice, TROY_OUNCE_GRAMS } from "@/context/GoldPriceContext";
 import { usePortfolio, GoldPurchase } from "@/context/PortfolioContext";
 import { useSubscription } from "@/context/SubscriptionContext";
 import { useAuth } from "@/lib/auth";
-import { LoginScreen } from "@/components/LoginScreen";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { CountUp } from "@/components/CountUp";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -147,9 +146,6 @@ export default function PortfolioScreen() {
   const { currency, convert, fmt } = useCurrency();
   const isIOS = Platform.OS === "ios";
 
-  if (!isAuthenticated) {
-    return <LoginScreen />;
-  }
 
   const atLimit = !isPro && purchases.length >= maxItems;
   const currentTotalValue = totalWeightGrams * pricePerGram;
@@ -269,6 +265,25 @@ export default function PortfolioScreen() {
         </FocusReveal>
       )}
 
+      {!isAuthenticated && purchases.length > 0 && (
+        <FocusReveal delay={90}>
+          <AnimatedPressable
+            scaleDown={0.97}
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push("/(tabs)/profile");
+            }}
+            style={styles.backupBanner}
+          >
+            <Feather name="cloud" size={16} color={Colors.dark.gold} />
+            <Text style={styles.backupText}>
+              Sign in to back up your gold and invite friends
+            </Text>
+            <Feather name="chevron-right" size={16} color={Colors.dark.textSecondary} />
+          </AnimatedPressable>
+        </FocusReveal>
+      )}
+
       {purchases.length > 0 && (
         <FocusReveal delay={140}>
           <PortfolioHistoryCard purchases={purchases} isPro={isPro} />
@@ -312,6 +327,21 @@ export default function PortfolioScreen() {
 }
 
 const styles = StyleSheet.create({
+  backupBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: Colors.dark.surfaceElevated,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  backupText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontFamily: "Inter_500Medium",
+    color: Colors.dark.text,
+  },
   scroll: {
     flex: 1,
     backgroundColor: Colors.dark.background,

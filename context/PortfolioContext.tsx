@@ -62,7 +62,17 @@ export function PortfolioProvider({
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(storageKey);
+        let raw = await AsyncStorage.getItem(storageKey);
+        // Gold added before signing in lives under the anonymous key; carry
+        // it into the account the first time they sign in.
+        if (!raw && userId) {
+          const anon = await AsyncStorage.getItem(STORAGE_KEY);
+          if (anon) {
+            await AsyncStorage.setItem(storageKey, anon);
+            await AsyncStorage.removeItem(STORAGE_KEY);
+            raw = anon;
+          }
+        }
         if (raw) {
           setPurchases(JSON.parse(raw));
         } else {
@@ -74,7 +84,7 @@ export function PortfolioProvider({
         setIsLoading(false);
       }
     })();
-  }, [storageKey]);
+  }, [storageKey, userId]);
 
   const persist = useCallback(
     async (items: GoldPurchase[]) => {

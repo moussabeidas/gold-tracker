@@ -1,4 +1,5 @@
-import { api, apiEnabled } from "@/lib/api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { api, apiEnabled, getSessionToken } from "@/lib/api";
 import PostHog from "posthog-react-native";
 
 // Fire-and-forget analytics. Events go to PostHog (hosted dashboard) when a
@@ -81,5 +82,34 @@ export async function flush(): Promise<void> {
   if (!queue.length) return;
   const batch = queue.slice(0, 50);
   queue = queue.slice(50);
-  await api("/v1/events", { method: "POST", body: { events: batch } });
+  const deviceId = await getDeviceId();
+  // Most people never sign in; their events still count, keyed by an
+  // install-scoped random id that carries no personal data.
+  if (await getSessionToken()) {
+    await api("/v1/events", { method: "POST", body: { events: batch, deviceId } });
+  } else {
+    await api("/v1/events/anon", {
+      method: "POST",
+      auth: false,
+      body: { events: batch, deviceId },
+    });
+  }
+}
+
+const DEVICE_KEY = "@gold_device_id_v1";
+let deviceIdCache: string | null = null;
+
+/** Random per-install id; regenerated only if the app is reinstalled. */
+export async function getDeviceId(): Promise<string> {
+  if (deviceIdCache) return deviceIdCache;
+  try {
+    const saved = await AsyncStorage.getItem(DEVICE_KEY);
+    if (saved) return (deviceIdCache = saved);
+  } catch {}
+  const id = "d_" + Array.from({ length: 24 }, () =>
+    Math.floor(Math.random() * 36).toString(36)
+  ).join("");
+  deviceIdCache = id;
+  AsyncStorage.setItem(DEVICE_KEY, id).catch(() => {});
+  return id;
 }
