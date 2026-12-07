@@ -1,0 +1,169 @@
+{
+  const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const usd = (n, d = 2) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const OZT = 31.1034768, KARATS = [[24, 999.9], [22, 916.7], [21, 875], [18, 750], [14, 583.3], [10, 416.7]];
+  const EXAMPLE = 3770;                       // used until a live price arrives
+  let live = null;                            // US dollars per troy ounce, or null
+  const { Coin, sky, CALM } = window.GoldPricer;
+
+  // ---- rolling figures ----
+  const roll = (el, text) => {
+    const shape = text.replace(/\d/g, '0');
+    if (el.dataset.shape !== shape) {
+      el.dataset.shape = shape; el.replaceChildren();
+      for (const ch of text) {
+        const s = document.createElement('span'); s.ariaHidden = 'true';
+        if (/\d/.test(ch)) { s.className = 'd'; s.innerHTML = '<i>' + '0123456789'.replace(/./g, '<s>$&</s>') + '</i>'; } else s.textContent = ch;
+        el.append(s);
+      }
+      el.setAttribute('role', 'text');
+    }
+    el.setAttribute('aria-label', text);
+    const set = () => [...text].forEach((ch, i) => { const c = el.children[i]?.firstElementChild; if (c) c.style.transform = `translateY(${-ch * 10}%)`; });
+    el.offsetHeight; set();
+  };
+
+  // ---- the phone ----
+  const HOLD = [['Gold Eagle', 1, '1 oz, Mar 2024', 2160, 1], ['PAMP bar', 3.2151, '100 g, Nov 2024', 2650], ['Krugerrand', 1, '1 oz, Jun 2025', 3350, 1], ['Maple Leafs', 2, '2 oz, Sep 2025', 3650, 1]];
+  const icon = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+  const LINE = 'M0 128 18 131 34 122 52 125 70 112 88 116 104 108 122 112 140 84 156 70 172 56 188 60 206 54 222 58 238 44 256 48 272 38 288 46 304 58 320 50 336 34 352 22 368 28 384 12 400 6';
+  $('#phone').innerHTML = `<div class="glass"><div class="bar"><span>9:41</span><span></span></div><i class="isle"></i>
+    <div class="v on"><div class="lbl">GOLD, XAU/USD<em data-live hidden><i class="dot"></i>LIVE</em></div><div class="px"><span class="roll" data-roll="oz"></span></div><div class="dim">per troy ounce, 24K</div>
+      <div class="rg">${['1D', '1W', '1M', '3M', '6M', '1Y', '5Y'].map(r => `<span>${r}</span>`).join('')}</div>
+      <svg class="ch" viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd54a" stop-opacity=".34"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></linearGradient></defs><path class="ar" d="${LINE}V150H0Z" fill="url(#fade)"/><path class="ln" pathLength="1" d="${LINE}"/></svg>
+      <div class="st">${[24, 22, 18].map(k => `<div><small>${k}K gram</small><span data-gram="${k}"></span></div>`).join('')}</div></div>
+    <div class="v"><div class="t">Portfolio</div><div class="hd"><small>Total value</small><b data-total></b><span class="gain" data-gain></span></div>
+      ${HOLD.map((h, i) => `<div class="rw" style="--i:${i}"><span class="ig${h[4] ? ' c' : ''}"></span><span>${h[0]}<small>${h[2]}</small></span><span><span data-hold="${i}"></span><small class="gain" data-up="${i}"></small></span></div>`).join('')}</div>
+    <div class="v"><div class="t">Watchlist</div>${KARATS.map(([k, f], i) => `<div class="rw" style="--i:${i}"><span class="ig r">${k}K</span><span>${k}K gold<small>${f} fine</small></span><span><span data-gram="${k}"></span><small>per gram</small></span></div>`).join('')}</div>
+    <div class="v lock"><img class="orb" src="assets/coin.jpg" alt=""><div class="dy">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div><div class="ck">9:41</div><div class="ntl">
+      <div class="nt" style="--i:0"><img src="assets/touch-icon.png" alt=""><span><b>Morning gold brief</b><small>How gold moved overnight, and where yours stands.</small></span></div>
+      <div class="nt" style="--i:1"><img src="assets/touch-icon.png" alt=""><span><b>Gold is rallying</b><small>It’s climbing fast. Tap to see the price.</small></span></div></div></div>
+    <div class="tabs">${[['Gold', '<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>'], ['Portfolio', '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3"/>'], ['Watchlist', '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.500 20.300l1-6.200L3 9.700l6.200-.9z"/>'], ['Market', '<path d="M4 10h16v10H4zM3 10l2-6h14l2 6"/>'], ['Profile', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-6 8-6s7 1 8 6"/>']].map(([n, d]) => `<span>${icon(d)}${n}</span>`).join('')}</div></div>`;
+
+  // ---- everything that shows a price ----
+  const paint = () => {
+    const oz = live ?? EXAMPLE, gram = f => oz / OZT * f / 1000;
+    $$('[data-live]').forEach(e => e.hidden = live === null);
+    $$('[data-roll=oz]').forEach(e => roll(e, usd(oz)));
+    $$('[data-px=oz]').forEach(e => e.textContent = usd(oz, 0));
+    $$('[data-gram]').forEach(e => e.textContent = usd(gram(KARATS.find(k => k[0] == e.dataset.gram)[1])));
+    let total = 0, paid = 0;
+    HOLD.forEach(([, w, , p], i) => {
+      total += w * oz; paid += w * p; const up = (oz / p - 1) * 100;
+      $(`[data-hold="${i}"]`).textContent = usd(w * oz); const u = $(`[data-up="${i}"]`); u.textContent = `${up < 0 ? '−' : '+'}${Math.abs(up).toFixed(1)}%`; u.classList.toggle('down', up < 0);
+    });
+    $('[data-total]').textContent = usd(total);
+    $('[data-gain]').classList.toggle('down', total < paid); $('[data-gain]').textContent = `${total < paid ? '−' : '+'}${usd(Math.abs(total - paid))} (${(total / paid * 100 - 100).toFixed(1)}%)`;
+    sum(); chart.draw();
+  };
+  const quote = async s => {
+    const r = await fetch(`https://api.gold-api.com/price/${s}`, { signal: AbortSignal.timeout?.(9000) });
+    const p = r.ok ? (await r.json()).price : NaN;
+    if (typeof p !== 'number' || !isFinite(p) || p <= 0) throw 0;
+    return p;
+  };
+  const refresh = () => document.hidden || quote('XAU').then(p => { if (p > 500 && p < 20000 && p !== live) { live = p; paint(); } }).catch(() => {});
+
+  // ---- calculator ----
+  const TINT = { 24: [1, .80, .31], 22: [1, .79, .36], 21: [1, .78, .39], 18: [.99, .77, .44], 14: [.97, .75, .50], 10: [.94, .70, .54] };
+  let stamp = null;
+  $('#karats').innerHTML = KARATS.map(([k]) => `<label><input type="radio" name="karat" value="${k}" ${k === 18 ? 'checked' : ''}><span>${k}K</span></label>`).join('');
+  const sum = () => {
+    const g = clamp(parseFloat($('#grams').value) || 0, 0, 100000), k = +$('input[name=karat]:checked').value, i = KARATS.findIndex(x => x[0] === k), f = KARATS[i][1], pure = g * f / 1000;
+    const grams = pure.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    $('#karats').style.setProperty('--k', i);
+    $('#big').textContent = live ? usd(pure / OZT * live) : `${grams} g pure`;
+    $('#detail').textContent = live ? `That is ${grams} g of pure gold at today’s live price. Shops charge more when you buy and pay less when you sell.` : `That is ${(pure / OZT).toFixed(3)} troy ounces of pure gold. The app prices it live.`;
+    if (stamp?.ok) { stamp.strike(String(f), `PARTS GOLD PER THOUSAND • ${k} KARAT • `, TINT[k]); stamp.sizeTo = .70 + .30 * Math.cbrt(clamp(g, 0, 200) / 200); }
+  };
+  $('#calc').addEventListener('submit', e => e.preventDefault());
+  $('#grams').addEventListener('input', () => { $('#slide').value = $('#grams').value || 0; sum(); });
+  $('#slide').addEventListener('input', () => { $('#grams').value = $('#slide').value; sum(); });
+  $('#karats').addEventListener('change', sum);
+
+  // ---- chart you can slide along ----
+  const chart = (() => {
+    const box = $('#chart .plot'), svg = $('svg', box), tip = $('output', box), N = 72;
+    const R = { '1D': [.006, .004, 4], '1W': [.018, .012, 9], '1M': [.05, .022, 17], '6M': [.16, .05, 23], '1Y': [.30, .06, 31], '5Y': [.53, .07, 47] };
+    const make = ([drop, noise, seed]) => {
+      let s = seed * 7919, r = () => (s = s * 16807 % 2147483647) / 2147483647, walk = 0, out = [];
+      for (let i = 0; i < N; i++) { walk = walk * .86 + (r() - .5) * noise; out.push(1 - drop * (1 - (i / (N - 1)) ** 1.25) + walk); }
+      const end = out[N - 1]; return out.map((v, i) => v + (1 - end) * (i / (N - 1)));
+    };
+    const sets = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, make(v)]));
+    let now = [...sets['1Y']], at = null, id = 0, W = 0, H = 0, pts = [];
+    $('#chart .ranges').innerHTML = Object.keys(R).map(k => `<button type="button" aria-pressed="${k === '1Y'}">${k}</button>`).join('');
+    const draw = () => {
+      W = box.clientWidth; H = box.clientHeight; if (!W) return;
+      const lo = Math.min(...now), hi = Math.max(...now), pad = 26;
+      pts = now.map((v, i) => [i / (N - 1) * W, H - 34 - (v - lo) / (hi - lo || 1) * (H - 34 - pad * 2)]);
+      const d = 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L'), p = at === null ? null : pts[at];
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e9c65c" stop-opacity=".32"/><stop offset="1" stop-color="#e9c65c" stop-opacity="0"/></linearGradient></defs><path d="${d}V${H}H0Z" fill="url(#cg)"/><path d="${d}" fill="none" stroke="#e9c65c" stroke-width="3" stroke-linejoin="round"/>${p ? `<path d="M${p[0]} 40V${H}" stroke="#fbe9a9" stroke-opacity=".5"/><circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#15120d" stroke="#fbe9a9" stroke-width="3"/>` : ''}`;
+      box.classList.toggle('live', !!p);
+      if (p) { tip.textContent = usd(now[at] * (live ?? EXAMPLE), 0); tip.style.transform = `translateX(${clamp(p[0] - tip.offsetWidth / 2, 12, W - tip.offsetWidth - 12)}px)`; }
+    };
+    $('#chart .ranges').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $$('#chart .ranges button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      const from = [...now], to = sets[b.textContent], t0 = performance.now(); cancelAnimationFrame(id); at = null;
+      const step = t => { const k = CALM.matches ? 1 : clamp((t - t0) / 650, 0, 1), e = 1 - (1 - k) ** 4; now = from.map((v, i) => v + (to[i] - v) * e); draw(); if (k < 1) id = requestAnimationFrame(step); };
+      id = requestAnimationFrame(step);
+    });
+    const move = e => { const b = box.getBoundingClientRect(); at = Math.round(clamp((e.clientX - b.left) / b.width, 0, 1) * (N - 1)); draw(); };
+    box.addEventListener('pointermove', move); box.addEventListener('pointerdown', move);
+    for (const n of ['pointerleave', 'pointercancel']) box.addEventListener(n, () => { at = null; draw(); });
+    const ro = new ResizeObserver(draw); ro.observe(box);
+    return { draw };
+  })();
+
+  // ---- currencies ----
+  const CASH = [['$', 'US dollar'], ['AED', 'UAE dirham'], ['₺', 'Turkish lira'], ['₹', 'Indian rupee'], ['€', 'Euro'], ['£', 'British pound'], ['SAR', 'Saudi riyal'], ['KWD', 'Kuwaiti dinar'], ['₨', 'Pakistani rupee'], ['¥', 'Japanese yen'], ['E£', 'Egyptian pound'], ['CHF', 'Swiss franc'], ['S$', 'Singapore dollar'], ['RM', 'Malaysian ringgit'], ['₱', 'Philippine peso'], ['R', 'South African rand']];
+  $$('.belt div').forEach((d, i) => { const l = CASH.filter((_, j) => j % 2 === i).map(([s, n]) => `<span><b>${s}</b>${n}</span>`).join(''); d.innerHTML = l + l; });
+
+  // ---- coins ----
+  const sun = $('#sun'), hero = $('.hero');
+  const coin = new Coin($('#coin'), { intro: true });
+  const centre = () => { const b = sun.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  const air = sky($('#sky'), centre);
+  $('#coin').addEventListener('flicked', () => $('#hint').classList.add('gone'), { once: true });
+  const lazy = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; lazy.disconnect(); stamp = new Coin($('#stamp'), { big: '750', ring: 'PARTS GOLD PER THOUSAND • 18 KARAT • ', stampFirst: true }); sum(); }, { rootMargin: '600px' });
+  lazy.observe($('#stamp'));
+
+  const dawn = $('#dawn'); sky(dawn, () => { const b = dawn.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * .45]; });
+
+  // ---- scroll: the coin sets, the hills part, the story turns ----
+  const story = $('.story'), steps = $$('.step'), views = $$('.v'), ticks = $$('.ticks button'), hills = $$('.hill'), say = $('.say');
+  let step = -1, queued = false;
+  const onScroll = () => {
+    queued = false;
+    const y = scrollY, h = innerHeight, k = clamp(y / hero.offsetHeight, 0, 1);
+    $('#nav').classList.toggle('solid', y > h * .62);
+    if (!CALM.matches && k < 1) {
+      sun.style.transform = `translateY(${k * 46}%)`; coin.spinExtra = k * 5; if (air) air.dusk = clamp(k * 1.5 - .25, 0, 1);
+      [.16, .07, 0].forEach((f, i) => hills[i].style.transform = `translateY(${(k * f * h).toFixed(1)}px)`);
+      say.style.transform = `translateY(${(k * h * .22).toFixed(1)}px)`; say.style.opacity = clamp(1.2 - k * 2.6, 0, 1);
+    }
+    const b = story.getBoundingClientRect(), n = clamp(Math.floor(-b.top / Math.max(1, b.height - h) * 4), 0, 3);
+    if (n !== step) {
+      step = n; story.dataset.step = n;
+      for (const set of [steps, views]) set.forEach((el, i) => { el.classList.toggle('on', i === n); el.classList.toggle('past', i < n); });
+      ticks.forEach((t, i) => i === n ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
+    }
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+  ticks.forEach((t, i) => t.addEventListener('click', () => scrollTo({ top: story.offsetTop + $('#main').offsetTop + (story.offsetHeight - innerHeight) * (i + .5) / 4 })));
+
+  // ---- arrivals ----
+  const io = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => { e.target.style.setProperty('--i', i); e.target.classList.add('in'); e.target.classList.remove('pre'); io.unobserve(e.target); }), { rootMargin: '0px 0px -8%' });
+  $$('.rise').forEach(el => { if (!CALM.matches && el.getBoundingClientRect().top > innerHeight) el.classList.add('pre'); io.observe(el); });
+
+  // ---- light follows the pointer across cards ----
+  $$('.tile,.card').forEach(el => el.addEventListener('pointermove', e => { const b = el.getBoundingClientRect(); el.style.setProperty('--mx', e.clientX - b.left + 'px'); el.style.setProperty('--my', e.clientY - b.top + 'px'); }, { passive: true }));
+
+  paint(); onScroll(); refresh();
+  setInterval(refresh, 30000); addEventListener('visibilitychange', refresh);
+  $$('[data-metal]').forEach(e => quote(e.dataset.metal).then(p => e.textContent = usd(p)).catch(() => {}));
+}
