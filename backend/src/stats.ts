@@ -2,6 +2,11 @@ import { db } from "./db.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+// A "person" is a signed-in account or, before sign-in, an app install.
+// Signed-in events carry both ids; prefer the account so a person who
+// later signs in isn't counted twice going forward.
+const ACTOR = "COALESCE(user_id, device_id)";
+
 function count(sql: string, ...params: unknown[]): number {
   const row = db.prepare(sql).get(...params) as { n: number };
   return row.n;
@@ -13,31 +18,44 @@ export function computeStats() {
 
   const totals = {
     users: count("SELECT COUNT(*) AS n FROM users"),
+    installs: count("SELECT COUNT(*) AS n FROM devices"),
+    anonymousInstalls: count("SELECT COUNT(*) AS n FROM devices WHERE user_id IS NULL"),
     referrals: count("SELECT COUNT(*) AS n FROM referrals WHERE status='verified'"),
     events: count("SELECT COUNT(*) AS n FROM events"),
     proUsers: count("SELECT COUNT(*) AS n FROM users WHERE plan != 'free'"),
   };
 
+  const activeSince = (since: number) =>
+    count(
+      `SELECT COUNT(DISTINCT ${ACTOR}) AS n FROM events
+       WHERE created_at > ? AND ${ACTOR} IS NOT NULL`,
+      since
+    );
   const active = {
-    dau: count("SELECT COUNT(*) AS n FROM users WHERE last_seen_at > ?", now - DAY),
-    wau: count("SELECT COUNT(*) AS n FROM users WHERE last_seen_at > ?", now - 7 * DAY),
-    mau: count("SELECT COUNT(*) AS n FROM users WHERE last_seen_at > ?", now - 30 * DAY),
+    dau: activeSince(now - DAY),
+    wau: activeSince(now - 7 * DAY),
+    mau: activeSince(now - 30 * DAY),
   };
 
-  // New users per day, last 30 days.
+  // New people per day, last 30 days: new installs, plus accounts that
+  // predate install tracking.
   const signupsByDay = db
     .prepare(
-      `SELECT date(created_at / 1000, 'unixepoch') AS day, COUNT(*) AS n
-       FROM users WHERE created_at > ?
-       GROUP BY day ORDER BY day`
+      `SELECT day, SUM(n) AS n FROM (
+         SELECT date(created_at / 1000, 'unixepoch') AS day, COUNT(*) AS n
+         FROM devices WHERE created_at > ? AND user_id IS NULL GROUP BY day
+         UNION ALL
+         SELECT date(created_at / 1000, 'unixepoch') AS day, COUNT(*) AS n
+         FROM users WHERE created_at > ? GROUP BY day
+       ) GROUP BY day ORDER BY day`
     )
-    .all(now - 30 * DAY) as { day: string; n: number }[];
+    .all(now - 30 * DAY, now - 30 * DAY) as { day: string; n: number }[];
 
   // Core funnel over the last 30 days (unique users per stage).
   const funnelStage = (name: string) =>
     count(
-      `SELECT COUNT(DISTINCT user_id) AS n FROM events
-       WHERE name = ? AND created_at > ? AND user_id IS NOT NULL`,
+      `SELECT COUNT(DISTINCT ${ACTOR}) AS n FROM events
+       WHERE name = ? AND created_at > ? AND ${ACTOR} IS NOT NULL`,
       name,
       now - 30 * DAY
     );
@@ -59,8 +77,11 @@ export function computeStats() {
   // Where users are (ISO code from their sign-in connection).
   const countries = db
     .prepare(
-      `SELECT COALESCE(country, '') AS code, COUNT(*) AS n
-       FROM users GROUP BY code ORDER BY n DESC, code LIMIT 12`
+      `SELECT code, COUNT(*) AS n FROM (
+         SELECT COALESCE(country, '') AS code FROM users
+         UNION ALL
+         SELECT COALESCE(country, '') AS code FROM devices WHERE user_id IS NULL
+       ) GROUP BY code ORDER BY n DESC, code LIMIT 12`
     )
     .all() as { code: string; n: number }[];
 
@@ -92,11 +113,12 @@ export function computeStats() {
               COALESCE(SUM(CAST(json_extract(props, '$.grams') AS REAL)), 0) AS grams,
               COALESCE(SUM(CAST(json_extract(props, '$.invested_usd') AS REAL)), 0) AS invested
        FROM events e
-       WHERE name = 'portfolio_snapshot' AND user_id IS NOT NULL
+       WHERE name = 'portfolio_snapshot' AND ${ACTOR} IS NOT NULL
          AND CAST(json_extract(props, '$.holdings') AS INTEGER) > 0
          AND created_at = (
            SELECT MAX(created_at) FROM events e2
-           WHERE e2.user_id = e.user_id AND e2.name = 'portfolio_snapshot'
+           WHERE COALESCE(e2.user_id, e2.device_id) = COALESCE(e.user_id, e.device_id)
+             AND e2.name = 'portfolio_snapshot'
          )`
     )
     .get() as { holders: number; grams: number; invested: number };
@@ -115,8 +137,8 @@ export function computeStats() {
     db
       .prepare(
         `SELECT date(created_at / 1000, 'unixepoch') AS day,
-                COUNT(DISTINCT user_id) AS n
-         FROM events WHERE created_at > ? AND user_id IS NOT NULL
+                COUNT(DISTINCT ${ACTOR}) AS n
+         FROM events WHERE created_at > ? AND ${ACTOR} IS NOT NULL
          GROUP BY day`
       )
       .all(now - 30 * DAY) as { day: string; n: number }[]
@@ -135,12 +157,12 @@ export function computeStats() {
   // so this stays tiny even with lots of users.
   const snaps = db
     .prepare(
-      `SELECT user_id,
+      `SELECT ${ACTOR} AS user_id,
               created_at,
               CAST(json_extract(props, '$.grams') AS REAL) AS grams,
               CAST(json_extract(props, '$.invested_usd') AS REAL) AS invested
        FROM events
-       WHERE name = 'portfolio_snapshot' AND user_id IS NOT NULL
+       WHERE name = 'portfolio_snapshot' AND ${ACTOR} IS NOT NULL
        ORDER BY created_at`
     )
     .all() as {
@@ -183,10 +205,11 @@ export function computeStats() {
          COALESCE(SUM(CAST(json_extract(props,'$.big_moves') AS INTEGER)),0) AS bigMoves,
          COALESCE(SUM(CAST(json_extract(props,'$.price_alerts') AS INTEGER)),0) AS priceAlerts
        FROM events e
-       WHERE name = 'notification_settings' AND user_id IS NOT NULL
+       WHERE name = 'notification_settings' AND ${ACTOR} IS NOT NULL
          AND created_at = (
            SELECT MAX(created_at) FROM events e2
-           WHERE e2.user_id = e.user_id AND e2.name = 'notification_settings'
+           WHERE COALESCE(e2.user_id, e2.device_id) = COALESCE(e.user_id, e.device_id)
+             AND e2.name = 'notification_settings'
          )`
     )
     .get() as {

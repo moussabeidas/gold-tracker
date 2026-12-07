@@ -19,6 +19,8 @@ import {
   referralCount,
   deleteUser,
   setUserCountry,
+  touchDevice,
+  setDeviceCountry,
 } from "./db.js";
 import { clientIp, lookupCountry } from "./geo.js";
 import {
@@ -30,6 +32,7 @@ import {
 import { computeStats } from "./stats.js";
 import { getCuratedNews } from "./news.js";
 import { runAgentTurn } from "./agent.js";
+import { getAppleReport } from "./apple.js";
 
 const REFERRAL_TARGET = 10;
 
@@ -50,6 +53,21 @@ function noteCountry(
   lookupCountry(ip)
     .then((code) => {
       if (code) setUserCountry(userId, code);
+    })
+    .catch(() => {});
+}
+
+function noteDeviceCountry(
+  forwardedFor: string | undefined,
+  deviceId: string,
+  known: string | null
+): void {
+  if (known) return;
+  const ip = clientIp(forwardedFor);
+  if (!ip) return;
+  lookupCountry(ip)
+    .then((code) => {
+      if (code) setDeviceCountry(deviceId, code);
     })
     .catch(() => {});
 }
@@ -181,7 +199,10 @@ app.post("/v1/referrals/redeem", requireUser, async (c) => {
 // Analytics events
 // ---------------------------------------------------------------------------
 
+const deviceIdSchema = z.string().regex(/^d_[a-z0-9]{8,40}$/);
+
 const eventsBody = z.object({
+  deviceId: deviceIdSchema.optional(),
   events: z
     .array(
       z.object({
@@ -204,8 +225,25 @@ app.post("/v1/events", requireUser, async (c) => {
     userId,
     getUser(userId)?.country ?? null
   );
+  const deviceId = parsed.data.deviceId ?? null;
+  if (deviceId) touchDevice(deviceId, userId);
   for (const ev of parsed.data.events) {
-    recordEvent(userId, ev.name, ev.props);
+    recordEvent(userId, ev.name, ev.props, deviceId);
+  }
+  return c.json({ ok: true, ingested: parsed.data.events.length });
+});
+
+// Events from people who haven't signed in, keyed by a random install id.
+app.post("/v1/events/anon", async (c) => {
+  const parsed = eventsBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success || !parsed.data.deviceId) {
+    return c.json({ error: "bad request" }, 400);
+  }
+  const deviceId = parsed.data.deviceId;
+  const device = touchDevice(deviceId, null);
+  noteDeviceCountry(c.req.header("x-forwarded-for"), deviceId, device.country);
+  for (const ev of parsed.data.events) {
+    recordEvent(null, ev.name, ev.props, deviceId);
   }
   return c.json({ ok: true, ingested: parsed.data.events.length });
 });
@@ -263,6 +301,12 @@ app.post("/v1/appstore/notifications", async (c) => {
 // ---------------------------------------------------------------------------
 
 app.get("/v1/admin/stats", requireAdmin, (c) => c.json(computeStats()));
+
+// App Store Connect sales + Apple Ads performance (keys live in Railway).
+app.get("/v1/admin/apple", requireAdmin, async (c) => {
+  const days = Math.min(Math.max(Number(c.req.query("days") ?? 14) || 14, 1), 90);
+  return c.json(await getAppleReport(days));
+});
 
 // AI copilot: chat over the dashboard with tool access to stats, user
 // search, read-only SQL, and plan changes. Requires ANTHROPIC_API_KEY.

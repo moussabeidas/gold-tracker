@@ -63,6 +63,10 @@ const HEADLINES: Record<string, { title: string; subtitle: string }> = {
     title: "Your portfolio, at a glance",
     subtitle: "Your gold's live value right on your Home Screen.",
   },
+  onboarding: {
+    title: "Get the most from your gold",
+    subtitle: "Price targets, your gold's growth over time and a portfolio widget.",
+  },
   first_gold: {
     title: "Your gold is tracked 🎉",
     subtitle: "Pro adds price-target alerts, history and your portfolio widget.",

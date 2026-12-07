@@ -12,6 +12,7 @@ import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { SpinningCoin } from "@/components/SpinningCoin";
 import { useGoldPrice } from "@/context/GoldPriceContext";
 import { useCurrency } from "@/context/CurrencyContext";
+import { useSubscription } from "@/context/SubscriptionContext";
 import {
   loadAlertPrefs,
   saveAlertPrefs,
@@ -56,6 +57,7 @@ export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { anchorPrice } = useGoldPrice();
   const { fmt } = useCurrency();
+  const { isPro } = useSubscription();
   const [step, setStep] = useState<Step>(0);
   const [alertsOn, setAlertsOn] = useState(false);
 
@@ -71,7 +73,13 @@ export default function WelcomeScreen() {
     await markOnboardingDone();
     router.back();
     if (action === "add_gold") {
+      // The Pro offer follows their first saved gold (see add-purchase).
       setTimeout(() => router.push("/add-purchase"), 350);
+    } else if (!isPro) {
+      setTimeout(
+        () => router.push({ pathname: "/paywall", params: { from: "onboarding" } }),
+        450
+      );
     }
   };
 
