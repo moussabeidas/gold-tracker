@@ -166,6 +166,7 @@
     { at: reach($('#chart .plot')), show: chart.show },
     { at: reach($('.wid')), show: p => wipe($('.wid svg'), p) },
   ].map(l => ({ ...l, seen: 0, goal: 0, p: 0 }));
+  new ResizeObserver(() => trace(lines[0].p)).observe(cw);      // the phone changes size when Safari's bars slide away
   let pulse = 0, then = 0, rest = 0;
   const run = () => { if (!pulse) { then = performance.now(); pulse = requestAnimationFrame(trail); } };
   const trail = t => {
