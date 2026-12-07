@@ -267,6 +267,20 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
           if (delay) await new Promise((r) => setTimeout(r, delay));
           if (await loadProducts()) break;
         }
+
+        // Recognize Pro bought on another install (reinstall, new phone)
+        // without a password prompt. Only ever grants; never downgrades.
+        try {
+          const owned = (await getAvailablePurchases())
+            .map((p) => planForSku(p.productId))
+            .filter(Boolean) as PlanId[];
+          for (const plan of ["lifetime", "tracker_annual", "tracker_monthly"] as const) {
+            if (owned.includes(plan)) {
+              await applyPlan(plan);
+              break;
+            }
+          }
+        } catch {}
       } catch {
         // Store unavailable (simulator, agreement not signed yet) — the
         // paywall explains instead of pretending to charge.
