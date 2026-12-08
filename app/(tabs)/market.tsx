@@ -23,7 +23,7 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 
-import Colors from "@/constants/colors";
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
 import { useGoldPrice } from "@/context/GoldPriceContext";
 import { useCurrency } from "@/context/CurrencyContext";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
@@ -89,7 +89,7 @@ function PreviewListing({
       </View>
       <View style={styles.listingRight}>
         <Text style={styles.listingPrice}>
-          {fmt(price, { decimals: 0 })}
+          {price > 0 ? fmt(price, { decimals: 0 }) : "—"}
         </Text>
         <View style={styles.lockBadge}>
           <Feather name="lock" size={10} color={Colors.dark.textTertiary} />
@@ -164,7 +164,7 @@ export default function MarketScreen() {
 
       <FocusReveal delay={70}>
         <LinearGradient
-          colors={["#241C05", "#191919", Colors.dark.surfaceElevated]}
+          colors={["#3B2F12", "#1F190D", "#15120C"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
@@ -273,8 +273,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   pageTitle: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
+    fontSize: 34,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
   },
   comingSoonPill: {
@@ -312,8 +312,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.goldFaint,
   },
   heroTitle: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
+    fontSize: 27,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
     textAlign: "center",
   },
@@ -359,8 +359,8 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
+    fontSize: 24,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
   },
   listings: {

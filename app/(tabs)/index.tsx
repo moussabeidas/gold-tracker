@@ -7,22 +7,34 @@ import {
   ActivityIndicator,
   Platform,
   RefreshControl,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { FocusReveal } from "@/components/FocusReveal";
 
-import Colors from "@/constants/colors";
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useGoldData, TimeRange } from "@/hooks/useGoldData";
-import { GoldChart } from "@/components/GoldChart";
+import { CHART_HEIGHT, GoldChart } from "@/components/GoldChart";
 import { PriceHeader } from "@/components/PriceHeader";
 import { TimeRangeSelector } from "@/components/TimeRangeSelector";
 import { StatCard } from "@/components/StatCard";
 import { NewsItem } from "@/components/NewsItem";
 import { useGoldNews } from "@/hooks/useGoldNews";
 import { ShareGoldButton } from "@/components/ShareGoldButton";
+import { Glow, GoldDust } from "@/components/GoldLight";
+import { useGoldPrice } from "@/context/GoldPriceContext";
 
+const PERIOD: Record<TimeRange, string> = {
+  "1D": "today",
+  "1W": "in a week",
+  "1M": "in a month",
+  "3M": "in 3 months",
+  "6M": "in 6 months",
+  "1Y": "in a year",
+  "5Y": "in 5 years",
+};
 
 function formatTime(timestamp: number, range: TimeRange) {
   const d = new Date(timestamp);
@@ -58,15 +70,15 @@ export default function GoldScreen() {
     currentPrice,
     change,
     changePct,
-    isPositive,
     isLoading,
     isLive,
     week52,
     refresh,
-    scale,
   } = useGoldData(range);
+  const { pricePerGram, prevClose, dayChange, dayChangePct } = useGoldPrice();
   const { fmt } = useCurrency();
   const { articles } = useGoldNews();
+  const { width } = useWindowDimensions();
 
   const handleScrub = useCallback(
     (price: number | null, index: number | null) => {
@@ -87,41 +99,30 @@ export default function GoldScreen() {
   }, [refresh]);
 
 
-  const statsRow1 = [
-    {
-      label: "Open",
-      value: data.length ? fmt(data[0].price, { decimals: 2 }) : "—",
-    },
-    {
-      label: "High",
-      value: data.length
-        ? fmt(Math.max(...data.map((d) => d.price)), { decimals: 2 })
-        : "—",
-    },
-  ];
+  const money = (usd: number | null | undefined) =>
+    usd ? fmt(usd, { decimals: 2 }) : "—";
+  const highs = data.map((d) => d.high);
+  const lows = data.map((d) => d.low);
+  const year =
+    week52 && currentPrice > 0
+      ? { high: Math.max(week52.high, currentPrice), low: Math.min(week52.low, currentPrice) }
+      : null;
 
-  const statsRow2 = [
-    {
-      label: "Low",
-      value: data.length
-        ? fmt(Math.min(...data.map((d) => d.price)), { decimals: 2 })
-        : "—",
-    },
-    {
-      label: "52W High",
-      value: fmt(
-        week52 ? Math.max(week52.high, currentPrice) : Math.max(3217.4 * scale, currentPrice),
-        { decimals: 2 }
-      ),
-    },
-  ];
-
-  const statsRow3 = [
-    {
-      label: "52W Low",
-      value: fmt(week52 ? week52.low : 2164.4 * scale, { decimals: 2 }),
-    },
-    { label: "Volume", value: "$148.2B" },
+  const stats = [
+    [
+      { label: "1 gram (24K)", value: money(pricePerGram) },
+      range === "1D"
+        ? { label: "Previous close", value: money(prevClose) }
+        : { label: `${range} ago`, value: money(data[0]?.price) },
+    ],
+    [
+      { label: range === "1D" ? "24h high" : `${range} high`, value: money(data.length && Math.max(...highs)) },
+      { label: range === "1D" ? "24h low" : `${range} low`, value: money(data.length && Math.min(...lows)) },
+    ],
+    [
+      { label: "52-week high", value: money(year?.high) },
+      { label: "52-week low", value: money(year?.low) },
+    ],
   ];
 
   const scrubTime =
@@ -152,6 +153,11 @@ export default function GoldScreen() {
         />
       }
     >
+      <View pointerEvents="none" style={styles.sky}>
+        <Glow size={620} opacity={0.46} style={{ top: -300, left: width - 330 }} />
+        <GoldDust />
+      </View>
+
       <FocusReveal offset={12}>
       <View style={styles.topRow}>
         <Text style={styles.dateLabel}>
@@ -164,21 +170,16 @@ export default function GoldScreen() {
             .toUpperCase()}
         </Text>
         <ShareGoldButton
-          data={{ price: currentPrice, change, changePct, isPositive }}
+          data={{ price: currentPrice, change: dayChange, changePct: dayChangePct }}
         />
       </View>
-      {scrubTime && (
-        <View style={styles.scrubTimeContainer}>
-          <Text style={styles.scrubTime}>{scrubTime}</Text>
-        </View>
-      )}
-
       <PriceHeader
         currentPrice={currentPrice}
         change={change}
         changePct={changePct}
-        isPositive={isPositive}
+        period={PERIOD[range]}
         scrubPrice={scrubPrice}
+        scrubTime={scrubTime}
         isLive={isLive}
       />
 
@@ -187,12 +188,14 @@ export default function GoldScreen() {
           <View style={styles.loadingContainer}>
             <ActivityIndicator color={Colors.dark.gold} />
           </View>
+        ) : data.length > 1 ? (
+          <GoldChart key={range} data={data} onScrub={handleScrub} />
         ) : (
-          <GoldChart
-            data={data}
-            isPositive={isPositive}
-            onScrub={handleScrub}
-          />
+          <View style={styles.loadingContainer}>
+            <Text style={styles.unavailable}>
+              The chart isn't available right now.{"\n"}Pull down to try again.
+            </Text>
+          </View>
         )}
       </View>
 
@@ -204,7 +207,7 @@ export default function GoldScreen() {
       </FocusReveal>
 
       <View style={styles.statsSection}>
-        {[statsRow1, statsRow2, statsRow3].map((row, i) => (
+        {(range === "1Y" ? stats.slice(0, 2) : stats).map((row, i) => (
           <FocusReveal key={i} delay={70 + i * 60} style={styles.statsRow}>
             {row.map((s) => (
               <StatCard key={s.label} label={s.label} value={s.value} />
@@ -251,21 +254,28 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     flex: 1,
   },
-  scrubTimeContainer: {
-    alignItems: "center",
-    paddingBottom: 2,
+  // Sunrise behind the price. Reaches above the content, under the clock.
+  sky: {
+    position: "absolute",
+    top: -80,
+    left: 0,
+    right: 0,
+    height: 420,
+    overflow: "hidden",
   },
-  scrubTime: {
-    fontSize: 13,
+  unavailable: {
+    fontSize: 15,
+    lineHeight: 22,
     color: Colors.dark.textSecondary,
-    fontFamily: "Inter_500Medium",
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
   },
   chartContainer: {
-    height: 200,
+    height: CHART_HEIGHT,
     overflow: "hidden",
   },
   loadingContainer: {
-    height: 200,
+    height: CHART_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -286,8 +296,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sectionTitle: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
+    fontSize: 26,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
     paddingHorizontal: 20,
   },
