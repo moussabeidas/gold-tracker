@@ -8,20 +8,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { SymbolView } from "expo-symbols";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Haptics from "expo-haptics";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withSequence,
-  withTiming,
-  Easing,
-} from "react-native-reanimated";
-import Colors from "@/constants/colors";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
+import { Glow } from "@/components/GoldLight";
+import { SpinningCoin } from "@/components/SpinningCoin";
 import { useAuth } from "@/lib/auth";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 
@@ -57,23 +49,6 @@ export function LoginScreen() {
     }
   }, [isIOS]);
 
-  // Slow breathing glow behind the seal
-  const glow = useSharedValue(0.45);
-  useEffect(() => {
-    glow.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0.45, { duration: 2000, easing: Easing.inOut(Easing.quad) })
-      ),
-      -1
-    );
-  }, [glow]);
-
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: glow.value,
-    transform: [{ scale: 0.92 + glow.value * 0.16 }],
-  }));
-
   const handleLogin = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     login();
@@ -95,16 +70,8 @@ export function LoginScreen() {
         entering={FadeInDown.duration(500).springify()}
         style={styles.topSection}
       >
-        <View style={styles.iconRing}>
-          <Animated.View style={[styles.iconGlow, glowStyle]} />
-          <View style={styles.iconInner}>
-            {isIOS ? (
-              <SymbolView name="seal.fill" tintColor={Colors.dark.gold} size={52} />
-            ) : (
-              <Feather name="circle" size={52} color={Colors.dark.gold} />
-            )}
-          </View>
-        </View>
+        <Glow size={460} opacity={0.38} style={styles.sun} />
+        <SpinningCoin size={116} />
 
         <Text style={styles.appName}>Gold Pricer</Text>
         <Text style={styles.tagline}>Your personal gold portfolio tracker</Text>
@@ -159,8 +126,8 @@ export function LoginScreen() {
         )}
 
         <Text style={styles.disclaimer}>
-          Your portfolio is stored privately on this device.{"\n"}
-          No account details ever leave your phone.
+          Your gold and photos stay on this iPhone.{"\n"}
+          Signing in creates an account for inviting friends.
         </Text>
       </Animated.View>
     </View>
@@ -179,30 +146,14 @@ const styles = StyleSheet.create({
     paddingTop: 40,
     gap: 12,
   },
-  iconRing: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    borderWidth: 1,
-    borderColor: Colors.dark.goldFaint,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,215,0,0.06)",
-  },
-  iconGlow: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: 55,
-    backgroundColor: "rgba(255,215,0,0.14)",
-  },
-  iconInner: {
-    alignItems: "center",
-    justifyContent: "center",
+  sun: {
+    top: -132,
+    alignSelf: "center",
   },
   appName: {
-    fontSize: 42,
-    fontFamily: "Inter_700Bold",
+    fontSize: 44,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
-    letterSpacing: -1,
   },
   tagline: {
     fontSize: 16,

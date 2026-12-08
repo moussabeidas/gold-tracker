@@ -6,7 +6,8 @@ import * as BackgroundTask from "expo-background-task";
 
 import { track } from "./analytics";
 import { fetchCuratedNews } from "./api";
-import { fetchQuote, fetchNews } from "./marketData";
+import { fetchNews } from "./marketData";
+import { fetchGoldDay, fetchSpot } from "./goldMarket";
 import { formatInCurrency, loadCurrencyState } from "./currency";
 import { isProEntitled } from "./entitlement";
 
@@ -25,7 +26,6 @@ const FIRED_KEY = "@gold_alert_fired_v1";
 const BRIEF_COMPOSED_KEY = "@gold_brief_composed_v1";
 const PORTFOLIO_KEY_PREFIX = "@gold_portfolio_purchases";
 const TASK_NAME = "gold-price-alert-task";
-const SPOT_URL = "https://api.gold-api.com/price/XAU";
 const GRAMS_PER_TROY_OZ = 31.1034768;
 
 export interface AlertPrefs {
@@ -176,9 +176,7 @@ export async function checkBigMove(force = false): Promise<void> {
     () => {}
   );
 
-  const quote = await fetchQuote("XAUUSD=X", 500, 20000).then(
-    (q) => q ?? fetchQuote("GC=F", 500, 20000)
-  );
+  const quote = await fetchGoldDay();
   if (!quote) return;
   const pct = quote.changePct;
   if (Math.abs(pct) < BIG_MOVE_PCT) return;
@@ -265,9 +263,7 @@ async function composeBriefContent(): Promise<{ title: string; body: string }> {
   };
   try {
     const [quote, grams, stories, cur] = await Promise.all([
-      fetchQuote("XAUUSD=X", 500, 20000).then(
-        (q) => q ?? fetchQuote("GC=F", 500, 20000)
-      ),
+      fetchGoldDay(),
       readPortfolioGrams(),
       fetchCuratedNews()
         .catch(() => null)
@@ -356,14 +352,8 @@ TaskManager.defineTask(TASK_NAME, async () => {
   try {
     const prefs = await loadAlertPrefs();
     if (prefs.enabled && (prefs.above > 0 || prefs.below > 0)) {
-      const res = await fetch(SPOT_URL);
-      if (res.ok) {
-        const json = await res.json();
-        const price = Number(json?.price);
-        if (isFinite(price) && price > 500 && price < 20000) {
-          await checkPriceAgainstTargets(price);
-        }
-      }
+      const price = await fetchSpot();
+      if (price) await checkPriceAgainstTargets(price);
     }
     // Keep tomorrow's brief current even when the app isn't opened, and
     // watch for outsized daily moves.

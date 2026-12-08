@@ -7,7 +7,6 @@ import {
   Share,
   TextInput,
   Alert,
-  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,8 +15,10 @@ import * as Haptics from "expo-haptics";
 import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
 
+import { useModalTop } from "@/hooks/useModalTop";
 import Colors from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
+import { GoldButton } from "@/components/GoldButton";
 import { useReferral } from "@/context/ReferralContext";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { shareMessage, thanksMessage, REFERRAL_TARGET } from "@/lib/referral";
@@ -25,6 +26,7 @@ import { track } from "@/lib/analytics";
 
 export default function ReferralsScreen() {
   const insets = useSafeAreaInsets();
+  const modalTop = useModalTop();
   const {
     inviteCode,
     referredCount,
@@ -134,7 +136,7 @@ export default function ReferralsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 20 : insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: modalTop }]}>
         <AnimatedPressable scaleDown={0.9} onPress={() => router.back()} style={styles.closeButton}>
           <Feather name="chevron-down" size={22} color={Colors.dark.text} />
         </AnimatedPressable>
@@ -148,7 +150,7 @@ export default function ReferralsScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <LinearGradient
-          colors={["rgba(255,215,0,0.16)", "rgba(255,215,0,0.04)"]}
+          colors={["rgba(233,198,92,0.16)", "rgba(233,198,92,0.04)"]}
           style={styles.hero}
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
@@ -170,10 +172,7 @@ export default function ReferralsScreen() {
             </AnimatedPressable>
           </View>
 
-          <AnimatedPressable scaleDown={0.97} style={styles.shareButton} onPress={handleShare}>
-            <Feather name="share" size={16} color={Colors.dark.background} />
-            <Text style={styles.shareText}>Share your invite</Text>
-          </AnimatedPressable>
+          <GoldButton icon="share" label="Share your invite" onPress={handleShare} />
         </LinearGradient>
 
         {thanksToken ? (
@@ -310,7 +309,7 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,215,0,0.25)",
+    borderColor: "rgba(233,198,92,0.28)",
   },
   heroTitle: {
     fontSize: 22,
@@ -375,20 +374,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontFamily: "Inter_500Medium",
     color: Colors.dark.text,
-  },
-  shareButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: Colors.dark.gold,
-    borderRadius: 14,
-    paddingVertical: 14,
-  },
-  shareText: {
-    fontSize: 15,
-    fontFamily: "Inter_700Bold",
-    color: Colors.dark.background,
   },
   card: {
     backgroundColor: Colors.dark.surfaceElevated,

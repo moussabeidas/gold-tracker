@@ -93,7 +93,8 @@ export function Coin3D({
     return {
       transform: [
         { translateX: frontDepth * s },
-        { scaleX: Math.abs(c) < 0.04 ? 0.04 : c },
+        // Both sides carry the same face: a mirrored one would show gold falling.
+        { scaleX: Math.max(Math.abs(c), 0.04) },
       ],
     };
   });

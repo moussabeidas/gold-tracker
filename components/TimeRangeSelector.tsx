@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: Colors.dark.surfaceElevated,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,215,0,0.25)",
+    borderColor: "rgba(233,198,92,0.32)",
   },
   button: {
     flex: 1,

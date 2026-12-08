@@ -7,7 +7,7 @@ import React, {
   useRef,
   type ReactNode,
 } from "react";
-import { Platform, Alert } from "react-native";
+import { Platform, Alert, AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   initConnection,
@@ -219,8 +219,42 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Match Pro to what Apple says this person owns right now: grants Pro bought
+  // on another phone, and ends it when a subscription runs out or is refunded.
+  // Apple's record is kept on the phone, so this works offline and without a
+  // password prompt. If it can't be read, nothing changes.
+  const lastSync = useRef(0);
+  const syncEntitlement = useCallback(async (): Promise<boolean | null> => {
+    const owned = async (): Promise<PlanId | null> => {
+      const plans = (await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }))
+        .map((p) => planForSku(p.productId));
+      return (
+        (["lifetime", "tracker_annual", "tracker_monthly"] as const).find((p) =>
+          plans.includes(p)
+        ) ?? null
+      );
+    };
+    try {
+      lastSync.current = Date.now();
+      let plan = await owned();
+      if (!plan) {
+        // Never take Pro away on a single empty answer.
+        await new Promise((r) => setTimeout(r, 4000));
+        plan = await owned();
+      }
+      await applyPlan(plan ?? "free");
+      return plan !== null;
+    } catch {
+      return null;
+    }
+  }, [applyPlan]);
+
   // Restore cached entitlement instantly, then connect to the store.
   useEffect(() => {
+    const appSub = AppState.addEventListener("change", (s) => {
+      const due = Date.now() - lastSync.current > 60 * 60 * 1000;
+      if (s === "active" && connectedRef.current && due) syncEntitlement();
+    });
     let purchaseSub: { remove: () => void } | null = null;
     let errorSub: { remove: () => void } | null = null;
 
@@ -242,10 +276,19 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         // A purchase can complete at any time (including deferred/renewals)
         purchaseSub = purchaseUpdatedListener(async (purchase: Purchase) => {
           const plan = planForSku(purchase.productId);
-          if (!plan) return;
+          if (!plan || purchase.purchaseState === "pending") return;
           try {
             await finishTransaction({ purchase, isConsumable: false });
           } catch {}
+          // Apple also reports refunds and old, already-ended periods here.
+          const { revocationDateIOS, expirationDateIOS } = purchase as {
+            revocationDateIOS?: number | null;
+            expirationDateIOS?: number | null;
+          };
+          if (revocationDateIOS || (expirationDateIOS && expirationDateIOS < Date.now())) {
+            await syncEntitlement();
+            return;
+          }
           await applyPlan(plan);
           track("subscribe_success", { plan });
           flush().catch(() => {});
@@ -261,6 +304,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
           );
         });
 
+        syncEntitlement();
+
         // Launch-time load with backoff — sandbox and fresh installs are
         // routinely slow to serve products on the first attempt.
         for (const delay of [0, 3000, 10000]) {
@@ -268,19 +313,6 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
           if (await loadProducts()) break;
         }
 
-        // Recognize Pro bought on another install (reinstall, new phone)
-        // without a password prompt. Only ever grants; never downgrades.
-        try {
-          const owned = (await getAvailablePurchases())
-            .map((p) => planForSku(p.productId))
-            .filter(Boolean) as PlanId[];
-          for (const plan of ["lifetime", "tracker_annual", "tracker_monthly"] as const) {
-            if (owned.includes(plan)) {
-              await applyPlan(plan);
-              break;
-            }
-          }
-        } catch {}
       } catch {
         // Store unavailable (simulator, agreement not signed yet) — the
         // paywall explains instead of pretending to charge.
@@ -288,6 +320,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     })();
 
     return () => {
+      appSub.remove();
       purchaseSub?.remove();
       errorSub?.remove();
       if (connectedRef.current) {
@@ -295,7 +328,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         connectedRef.current = false;
       }
     };
-  }, [applyPlan, loadProducts]);
+  }, [applyPlan, loadProducts, syncEntitlement]);
 
   const subscribe = useCallback(
     async (planId: Exclude<PlanId, "free">) => {
@@ -341,22 +374,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   );
 
   const restore = useCallback(async (): Promise<boolean> => {
-    try {
-      const purchases = await getAvailablePurchases();
-      const owned = purchases
-        .map((p) => planForSku(p.productId))
-        .filter(Boolean) as PlanId[];
-      for (const plan of ["lifetime", "tracker_annual", "tracker_monthly"] as const) {
-        if (owned.includes(plan)) {
-          await applyPlan(plan);
-          return true;
-        }
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  }, [applyPlan]);
+    return (await syncEntitlement()) === true;
+  }, [syncEntitlement]);
 
   const revertToFree = useCallback(async () => {
     await applyPlan("free");

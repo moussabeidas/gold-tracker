@@ -1,125 +1,136 @@
 import React, { useEffect } from "react";
-import { StyleSheet, View, Text } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  withDelay,
   Easing,
   interpolate,
   runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
 } from "react-native-reanimated";
-import Colors from "@/constants/colors";
-import { Coin3D } from "@/components/Coin3D";
 
-const COIN = 224;
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
+import { Coin3D } from "@/components/Coin3D";
+import { GlowDisc } from "@/components/GoldLight";
+
+const COIN = 190;
+const GLOW = 620;
 
 interface Props {
   onFinish: () => void;
 }
 
+/** Gold sunrise: the coin comes up over the dunes, as on goldpricer.app. */
 export function SplashAnimation({ onFinish }: Props) {
-  // 3D coin spin: three full turns decelerating to face-on
-  const rotY = useSharedValue(1080);
-  const coinScale = useSharedValue(0.35);
-  const coinOpacity = useSharedValue(0);
-  // Specular sweep across the face after the spin settles
-  const shineX = useSharedValue(-COIN * 1.2);
-  // Text
-  const textIn = useSharedValue(0);
-  // Exit
-  const exitOpacity = useSharedValue(1);
+  const { width, height } = useWindowDimensions();
+  const duneH = height * 0.36;
+
+  const rise = useSharedValue(0);
+  const turn = useSharedValue(360);
+  const words = useSharedValue(0);
+  const leave = useSharedValue(0);
 
   useEffect(() => {
-    coinOpacity.value = withTiming(1, { duration: 260 });
-    coinScale.value = withTiming(1, {
-      duration: 1500,
-      easing: Easing.out(Easing.cubic),
-    });
-    rotY.value = withTiming(
-      0,
-      { duration: 1700, easing: Easing.out(Easing.cubic) },
-      (finished) => {
-        if (finished) {
-          runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
-        }
-      }
+    // A short wait, or the start is lost while the app behind it loads
+    const ease = Easing.out(Easing.cubic);
+    rise.value = withDelay(150, withTiming(1, { duration: 1400, easing: ease }));
+    turn.value = withDelay(
+      150,
+      withTiming(0, { duration: 1600, easing: ease }, (finished) => {
+        if (finished) runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
+      })
     );
-
-    // Light sweep right after the coin settles
-    shineX.value = withDelay(
-      1750,
-      withTiming(COIN * 1.2, { duration: 620, easing: Easing.inOut(Easing.quad) })
-    );
-
-    textIn.value = withDelay(
-      1150,
+    words.value = withDelay(
+      850,
       withTiming(1, { duration: 550, easing: Easing.out(Easing.cubic) })
     );
-
-    // Fade to the app
-    exitOpacity.value = withDelay(
-      2800,
-      withTiming(0, { duration: 480, easing: Easing.in(Easing.quad) })
+    leave.value = withDelay(
+      2150,
+      withTiming(1, { duration: 380, easing: Easing.out(Easing.quad) })
     );
-    const exitTimer = setTimeout(onFinish, 3300);
-    return () => clearTimeout(exitTimer);
+    const done = setTimeout(onFinish, 2560);
+    return () => clearTimeout(done);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const coinStyle = useAnimatedStyle(() => ({
-    opacity: coinOpacity.value,
-    transform: [{ scale: coinScale.value }],
+  const coin = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(rise.value, [0, 1], [height * 0.46, 0]) },
+      { scale: interpolate(rise.value, [0, 1], [0.8, 1]) },
+    ],
   }));
-
-  const shineStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shineX.value }, { rotate: "18deg" }],
+  const glow = useAnimatedStyle(() => ({
+    opacity: rise.value,
+    transform: [
+      { translateY: interpolate(rise.value, [0, 1], [height * 0.34, 0]) },
+      { scale: interpolate(rise.value, [0, 1], [0.5, 1]) },
+    ],
   }));
-
-  const textStyle = useAnimatedStyle(() => ({
-    opacity: textIn.value,
-    transform: [{ translateY: interpolate(textIn.value, [0, 1], [22, 0]) }],
+  const text = useAnimatedStyle(() => ({
+    opacity: words.value,
+    transform: [{ translateY: (1 - words.value) * 18 }],
   }));
-
-  const exitStyle = useAnimatedStyle(() => ({
-    opacity: exitOpacity.value,
+  const screen = useAnimatedStyle(() => ({
+    opacity: 1 - leave.value,
+    transform: [{ scale: 1 + leave.value * 0.05 }],
   }));
 
   return (
-    <Animated.View style={[styles.container, exitStyle]}>
-      {/* The coin — thickness + reeded rim, driven by the spin value */}
-      <Animated.View style={[styles.coinWrap, coinStyle]}>
-        <Coin3D size={COIN} rotation={rotY} />
-        {/* Specular sweep, clipped to the coin circle */}
-        <View style={styles.shineClip} pointerEvents="none">
-          <Animated.View style={[styles.shineBar, shineStyle]}>
-            <LinearGradient
-              colors={[
-                "rgba(255,255,255,0)",
-                "rgba(255,248,214,0.45)",
-                "rgba(255,255,255,0)",
-              ]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </Animated.View>
-        </View>
-      </Animated.View>
+    <Animated.View style={[styles.container, screen]}>
+      <LinearGradient
+        colors={["#0C0A07", "#150F06", "#2A1D08"]}
+        locations={[0, 0.55, 1]}
+        style={StyleSheet.absoluteFill}
+      />
 
-      {/* App name + commodity label */}
-      <Animated.View style={[styles.textContainer, textStyle]}>
-        <Text style={styles.appName}>Gold Pricer</Text>
-        <Text style={styles.appSubtitle}>XAU / USD</Text>
-      </Animated.View>
+      <View style={styles.stage}>
+        <Animated.View style={[styles.glow, glow]}>
+          <GlowDisc size={GLOW} opacity={0.5} />
+        </Animated.View>
+        <Animated.View style={coin}>
+          <Coin3D size={COIN} rotation={turn} />
+        </Animated.View>
+        <Animated.View style={[styles.words, text]}>
+          <Text style={styles.name}>Gold Pricer</Text>
+        </Animated.View>
+      </View>
 
-      {/* Signature line */}
-      <Animated.View style={[styles.footer, textStyle]}>
-        <Text style={styles.footerText}>
-          From the City of Gold to the world 🇦🇪
-        </Text>
+      <Svg width={width} height={duneH} style={styles.dunes}>
+        <Defs>
+          <SvgGradient id="farDune" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#A87A26" />
+            <Stop offset="0.38" stopColor="#4A330C" />
+            <Stop offset="1" stopColor="#150F06" />
+          </SvgGradient>
+          <SvgGradient id="nearDune" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#503911" />
+            <Stop offset="0.5" stopColor="#1A1206" />
+            <Stop offset="1" stopColor="#0C0A07" />
+          </SvgGradient>
+        </Defs>
+        <Path
+          d={`M 0 ${duneH * 0.3} C ${width * 0.25} ${duneH * 0.02} ${width * 0.45} ${duneH * 0.12} ${width * 0.62} ${duneH * 0.28} S ${width * 0.9} ${duneH * 0.3} ${width} ${duneH * 0.14} V ${duneH} H 0 Z`}
+          fill="url(#farDune)"
+        />
+        <Path
+          d={`M 0 ${duneH * 0.62} C ${width * 0.2} ${duneH * 0.6} ${width * 0.4} ${duneH * 0.34} ${width * 0.66} ${duneH * 0.42} S ${width * 0.92} ${duneH * 0.6} ${width} ${duneH * 0.52} V ${duneH} H 0 Z`}
+          fill="url(#nearDune)"
+        />
+        <Path
+          d={`M 0 ${duneH * 0.62} C ${width * 0.2} ${duneH * 0.6} ${width * 0.4} ${duneH * 0.34} ${width * 0.66} ${duneH * 0.42} S ${width * 0.92} ${duneH * 0.6} ${width} ${duneH * 0.52}`}
+          fill="none"
+          stroke={Colors.dark.gold}
+          strokeOpacity={0.4}
+          strokeWidth={1}
+        />
+      </Svg>
+
+      <Animated.View style={[styles.footer, text]}>
+        <Text style={styles.footerText}>From the City of Gold to the world 🇦🇪</Text>
       </Animated.View>
     </Animated.View>
   );
@@ -129,32 +140,33 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFill,
     backgroundColor: Colors.dark.background,
-    alignItems: "center",
-    justifyContent: "center",
     zIndex: 999,
-  },
-  coinWrap: {
-    width: COIN,
-    height: COIN,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shineClip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: COIN / 2,
     overflow: "hidden",
   },
-  shineBar: {
-    position: "absolute",
-    top: -COIN * 0.25,
-    bottom: -COIN * 0.25,
-    width: COIN * 0.45,
-    left: COIN * 0.28,
-  },
-  textContainer: {
-    marginTop: 34,
+  stage: {
+    ...StyleSheet.absoluteFill,
+    bottom: "26%",
     alignItems: "center",
-    gap: 6,
+    justifyContent: "center",
+  },
+  glow: {
+    position: "absolute",
+    width: GLOW,
+    height: GLOW,
+    alignSelf: "center",
+  },
+  words: {
+    marginTop: 28,
+  },
+  name: {
+    fontSize: 44,
+    fontFamily: DISPLAY_FONT,
+    color: Colors.dark.text,
+  },
+  dunes: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
   },
   footer: {
     position: "absolute",
@@ -164,23 +176,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   footerText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "500",
-    color: "rgba(255,255,255,0.40)",
-    letterSpacing: 0.3,
-  },
-  // System font = San Francisco on iOS
-  appName: {
-    fontSize: 34,
-    fontWeight: "700",
-    color: Colors.dark.text,
-    letterSpacing: -0.5,
-  },
-  appSubtitle: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: Colors.dark.gold,
-    letterSpacing: 3.5,
-    textTransform: "uppercase",
+    color: Colors.dark.textSecondary,
   },
 });

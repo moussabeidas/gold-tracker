@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { FocusReveal } from "@/components/FocusReveal";
-import Colors from "@/constants/colors";
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/context/CurrencyContext";
 import { usePortfolio } from "@/context/PortfolioContext";
@@ -368,29 +368,6 @@ export default function ProfileScreen() {
         </View>
       </FocusReveal>
 
-      <FocusReveal delay={260} style={styles.menuSection}>
-        <Text style={styles.sectionHeader}>Data</Text>
-        <View style={styles.menuCard}>
-          <MenuRow
-            icon="download"
-            label="Export Portfolio"
-            onPress={() => {
-              Haptics.selectionAsync();
-              Alert.alert("Coming Soon", "Export feature coming soon.");
-            }}
-          />
-          <MenuRow
-            icon="refresh-cw"
-            label="Sync"
-            onPress={() => {
-              Haptics.selectionAsync();
-              Alert.alert("Synced", "Your portfolio is up to date.");
-            }}
-            isLast
-          />
-        </View>
-      </FocusReveal>
-
       <FocusReveal delay={320} style={styles.menuSection}>
         <View style={styles.menuCard}>
           <MenuRow
@@ -423,8 +400,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   pageTitle: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
+    fontSize: 34,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
   },
   profileCard: {

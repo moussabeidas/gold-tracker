@@ -14,8 +14,8 @@ export function ShareGoldButton({ data }: { data: ShareCardData }) {
   const [busy, setBusy] = useState(false);
 
   const handleShare = async () => {
+    if (busy || !data.price) return; // nothing to share yet
     track("share_price");
-    if (busy) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setBusy(true);
     try {

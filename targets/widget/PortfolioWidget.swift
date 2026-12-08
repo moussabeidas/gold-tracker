@@ -81,15 +81,17 @@ struct PortfolioView: View {
               .foregroundStyle(goldGradient)
           }
           Spacer(minLength: 0)
-          Text(fmtUsd(entry.portfolioValue))
+          Text(fmtPrice(entry.portfolioValue))
             .font(.system(size: 24, weight: .bold, design: .rounded))
             .foregroundStyle(.white)
             .minimumScaleFactor(0.5)
             .lineLimit(1)
-          ChangeBadge(
-            value: entry.portfolioGain, pct: entry.portfolioGainPct,
-            isUp: entry.portfolioGain >= 0
-          )
+          if entry.hasPrice {
+            ChangeBadge(
+              value: entry.portfolioGain, pct: entry.portfolioGainPct,
+              isUp: entry.portfolioGain >= 0
+            )
+          }
           Text("\(fmtGrams(entry.snapshot.pureGrams)) · \(entry.snapshot.holdingsCount) items")
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(.white.opacity(0.45))
@@ -117,20 +119,22 @@ struct PortfolioView: View {
               .font(.system(size: 12, weight: .heavy, design: .rounded))
               .foregroundStyle(goldGradient)
             Spacer()
-            Text(fmtUsd(entry.livePrice, fractionDigits: 0) + "/oz")
+            Text(fmtPrice(entry.livePrice, fractionDigits: 0) + "/oz")
               .font(.system(size: 11, weight: .semibold))
               .foregroundStyle(.white.opacity(0.5))
           }
           HStack(alignment: .lastTextBaseline, spacing: 10) {
-            Text(fmtUsd(entry.portfolioValue))
+            Text(fmtPrice(entry.portfolioValue))
               .font(.system(size: 32, weight: .bold, design: .rounded))
               .foregroundStyle(.white)
               .minimumScaleFactor(0.6)
               .lineLimit(1)
-            ChangeBadge(
-              value: entry.portfolioGain, pct: entry.portfolioGainPct,
-              isUp: entry.portfolioGain >= 0
-            )
+            if entry.hasPrice {
+              ChangeBadge(
+                value: entry.portfolioGain, pct: entry.portfolioGainPct,
+                isUp: entry.portfolioGain >= 0
+              )
+            }
           }
           Spacer(minLength: 0)
           HStack {
@@ -158,12 +162,14 @@ struct PortfolioView: View {
         Text("Unlock with Pro")
           .font(.system(size: 13, weight: .medium))
       } else if entry.hasHoldings {
-        Text(fmtUsd(entry.portfolioValue))
+        Text(fmtPrice(entry.portfolioValue))
           .font(.system(size: 22, weight: .bold, design: .rounded))
           .lineLimit(1)
           .minimumScaleFactor(0.6)
-        Text("\(fmtSignedUsd(entry.portfolioGain)) · \(fmtPct(entry.portfolioGainPct))")
-          .font(.system(size: 11, weight: .medium))
+        if entry.hasPrice {
+          Text("\(fmtSignedUsd(entry.portfolioGain)) · \(fmtPct(entry.portfolioGainPct))")
+            .font(.system(size: 11, weight: .medium))
+        }
       } else {
         Text("Add your gold in the app")
           .font(.system(size: 13, weight: .medium))

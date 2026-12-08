@@ -1,29 +1,20 @@
-import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet, View, Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
+/** Keeps the clock readable when content scrolls beneath it. */
 export function StatusBarBlur() {
   const insets = useSafeAreaInsets();
 
   // Nothing to cover on web (no native status bar)
   if (Platform.OS === "web" || insets.top === 0) return null;
 
-  if (Platform.OS === "ios") {
-    return (
-      <BlurView
-        intensity={60}
-        tint="dark"
-        style={[styles.bar, { height: insets.top }]}
-        pointerEvents="none"
-      />
-    );
-  }
-
-  // Android: simple dark scrim
   return (
-    <View
-      style={[styles.bar, { height: insets.top, backgroundColor: "rgba(0,0,0,0.55)" }]}
+    <LinearGradient
       pointerEvents="none"
+      colors={["rgba(12,10,7,0.72)", "rgba(12,10,7,0.5)", "rgba(12,10,7,0)"]}
+      locations={[0, 0.55, 1]}
+      style={[styles.bar, { height: insets.top + 22 }]}
     />
   );
 }

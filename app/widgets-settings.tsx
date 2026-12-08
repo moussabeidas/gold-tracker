@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,8 +11,10 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 
+import { useModalTop } from "@/hooks/useModalTop";
 import Colors from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
+import { GoldButton } from "@/components/GoldButton";
 import { useGoldPrice } from "@/context/GoldPriceContext";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { publishWidgetSnapshot } from "@/lib/widgetBridge";
@@ -40,7 +41,7 @@ function WidgetPreview({
 }) {
   return (
     <LinearGradient
-      colors={["#17171B", "#0A0A0E"]}
+      colors={["#3B2E12", "#14120D"]}
       style={styles.previewCard}
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}
@@ -75,20 +76,19 @@ const LOCK_STEPS = [
 
 export default function WidgetsSettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { anchorPrice, dayOpen } = useGoldPrice();
+  const modalTop = useModalTop();
+  const { anchorPrice, prevClose, dayChangePct } = useGoldPrice();
   const { totalWeightGrams, totalInvested, purchases } = usePortfolio();
   const { isPro } = useSubscription();
   const [refreshed, setRefreshed] = useState(false);
 
-  const change = anchorPrice - dayOpen;
-  const changePct = dayOpen ? (change / dayOpen) * 100 : 0;
   const portfolioValue = totalWeightGrams * (anchorPrice / 31.1035);
 
   const handleRefresh = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     publishWidgetSnapshot({
       price: anchorPrice,
-      prevClose: dayOpen,
+      prevClose,
       pureGrams: totalWeightGrams,
       costBasis: totalInvested,
       holdingsCount: purchases.length,
@@ -101,7 +101,7 @@ export default function WidgetsSettingsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 20 : insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: modalTop }]}>
         <AnimatedPressable scaleDown={0.9} onPress={() => router.back()} style={styles.closeButton}>
           <Feather name="chevron-down" size={22} color={Colors.dark.text} />
         </AnimatedPressable>
@@ -116,13 +116,17 @@ export default function WidgetsSettingsScreen() {
         <View style={styles.previewRow}>
           <WidgetPreview
             title="GOLD"
-            value={formatUsd(anchorPrice)}
-            sub={`${change >= 0 ? "+" : "−"}${Math.abs(changePct).toFixed(2)}% today`}
-            icon={change >= 0 ? "trending-up" : "trending-down"}
+            value={anchorPrice > 0 ? formatUsd(anchorPrice) : "—"}
+            sub={
+              dayChangePct === null
+                ? "per troy ounce"
+                : `${dayChangePct >= 0 ? "+" : "−"}${Math.abs(dayChangePct).toFixed(2)}% today`
+            }
+            icon={(dayChangePct ?? 0) >= 0 ? "trending-up" : "trending-down"}
           />
           <WidgetPreview
             title="PORTFOLIO"
-            value={!isPro ? "Pro" : purchases.length ? formatUsd(portfolioValue) : "—"}
+            value={!isPro ? "Pro" : purchases.length && anchorPrice > 0 ? formatUsd(portfolioValue) : "—"}
             sub={
               !isPro
                 ? "Unlock with Pro"
@@ -135,17 +139,14 @@ export default function WidgetsSettingsScreen() {
         </View>
 
         {!isPro && (
-          <AnimatedPressable
-            scaleDown={0.97}
+          <GoldButton
+            icon="lock"
+            label="Unlock the portfolio widget"
             onPress={() => {
               Haptics.selectionAsync();
               router.push({ pathname: "/paywall", params: { from: "widget" } });
             }}
-            style={styles.proCta}
-          >
-            <Feather name="lock" size={14} color={Colors.dark.background} />
-            <Text style={styles.proCtaText}>Unlock the portfolio widget</Text>
-          </AnimatedPressable>
+          />
         )}
 
         <Text style={styles.blurb}>
@@ -194,20 +195,6 @@ export default function WidgetsSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  proCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: Colors.dark.gold,
-    borderRadius: 13,
-    paddingVertical: 13,
-  },
-  proCtaText: {
-    fontSize: 15,
-    fontFamily: "Inter_700Bold",
-    color: Colors.dark.background,
-  },
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
@@ -248,7 +235,7 @@ const styles = StyleSheet.create({
     padding: 14,
     justifyContent: "space-between",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,215,0,0.18)",
+    borderColor: "rgba(233,198,92,0.2)",
   },
   previewHeader: {
     flexDirection: "row",

@@ -24,7 +24,7 @@ struct GoldPriceView: View {
   var body: some View {
     switch family {
     case .accessoryInline:
-      Text("XAU \(fmtUsd(entry.livePrice, fractionDigits: 0)) \(fmtPct(entry.changePct))")
+      Text("XAU \(fmtPrice(entry.livePrice, fractionDigits: 0))\(entry.hasChange ? " " + fmtPct(entry.changePct) : "")")
     case .accessoryCircular:
       accessoryCircular
     case .accessoryRectangular:
@@ -48,12 +48,12 @@ struct GoldPriceView: View {
         Spacer()
       }
       Spacer(minLength: 0)
-      Text(fmtUsd(entry.livePrice))
+      Text(fmtPrice(entry.livePrice))
         .font(.system(size: 26, weight: .bold, design: .rounded))
         .foregroundStyle(.white)
         .minimumScaleFactor(0.6)
         .lineLimit(1)
-      ChangeBadge(value: entry.change, pct: entry.changePct, isUp: entry.isUp)
+      if entry.hasChange { ChangeBadge(value: entry.change, pct: entry.changePct, isUp: entry.isUp) }
       Text("per troy ounce")
         .font(.system(size: 10, weight: .medium))
         .foregroundStyle(.white.opacity(0.45))
@@ -73,19 +73,19 @@ struct GoldPriceView: View {
             .font(.system(size: 12, weight: .heavy, design: .rounded))
             .foregroundStyle(goldGradient)
         }
-        Text(fmtUsd(entry.livePrice))
+        Text(fmtPrice(entry.livePrice))
           .font(.system(size: 34, weight: .bold, design: .rounded))
           .foregroundStyle(.white)
           .minimumScaleFactor(0.6)
           .lineLimit(1)
-        ChangeBadge(value: entry.change, pct: entry.changePct, isUp: entry.isUp)
+        if entry.hasChange { ChangeBadge(value: entry.change, pct: entry.changePct, isUp: entry.isUp) }
       }
       Spacer()
       VStack(alignment: .trailing, spacing: 4) {
         Text("PER GRAM")
           .font(.system(size: 9, weight: .bold))
           .foregroundStyle(.white.opacity(0.4))
-        Text(fmtUsd(entry.pricePerGram))
+        Text(fmtPrice(entry.pricePerGram))
           .font(.system(size: 18, weight: .semibold, design: .rounded))
           .foregroundStyle(.white.opacity(0.9))
         Spacer().frame(height: 4)
@@ -106,12 +106,14 @@ struct GoldPriceView: View {
       VStack(spacing: 0) {
         Text("XAU")
           .font(.system(size: 11, weight: .bold))
-        Text(fmtUsd(entry.livePrice, fractionDigits: 0))
+        Text(fmtPrice(entry.livePrice, fractionDigits: 0))
           .font(.system(size: 13, weight: .semibold, design: .rounded))
           .minimumScaleFactor(0.5)
           .lineLimit(1)
-        Text(fmtPct(entry.changePct))
-          .font(.system(size: 9, weight: .medium))
+        if entry.hasChange {
+          Text(fmtPct(entry.changePct))
+            .font(.system(size: 9, weight: .medium))
+        }
       }
     }
   }
@@ -124,12 +126,14 @@ struct GoldPriceView: View {
         Text("GOLD · XAU/USD")
           .font(.system(size: 12, weight: .semibold))
       }
-      Text(fmtUsd(entry.livePrice))
+      Text(fmtPrice(entry.livePrice))
         .font(.system(size: 22, weight: .bold, design: .rounded))
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-      Text("\(fmtSignedUsd(entry.change)) · \(fmtPct(entry.changePct)) today")
-        .font(.system(size: 11, weight: .medium))
+      if entry.hasChange {
+        Text("\(fmtSignedUsd(entry.change)) · \(fmtPct(entry.changePct)) today")
+          .font(.system(size: 11, weight: .medium))
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

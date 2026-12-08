@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -9,10 +9,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { SymbolView, type SFSymbol } from "expo-symbols";
-import Colors from "@/constants/colors";
+import { useFocusEffect } from "expo-router";
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
+import { KaratCoin } from "@/components/GoldPiece";
+import { fetchQuote, type Quote } from "@/lib/marketData";
 import { useCurrency } from "@/context/CurrencyContext";
-import { useGoldPrice, useSpotPrice, TROY_OUNCE_GRAMS } from "@/context/GoldPriceContext";
+import { useGoldPrice } from "@/context/GoldPriceContext";
 import * as Haptics from "expo-haptics";
 import { FocusReveal } from "@/components/FocusReveal";
 import Animated, {
@@ -27,16 +29,12 @@ import Animated, {
 interface MetalItem {
   /** When set, the price text flashes green/red as this value ticks */
   liveValue?: number;
+  karat: string;
   symbol: string;
   name: string;
   price: string;
-  change: string;
-  changePct: string;
-  isPositive: boolean;
-  /** Karat text rendered inside the icon circle (e.g. "24K") */
-  iconLabel?: string;
-  sfIcon?: SFSymbol;
-  featherIcon: string;
+  /** Today's change; null when it isn't known */
+  changePct: number | null;
 }
 
 // Popular gold purities. Price = spot × (karat / 24) — the value of the
@@ -84,11 +82,9 @@ function MetalRow({ item, isLast }: { item: MetalItem; isLast?: boolean }) {
     ),
   }));
 
-  const color = item.isPositive ? Colors.dark.positive : Colors.dark.negative;
-  const bgColor = item.isPositive
-    ? Colors.dark.positiveBackground
-    : Colors.dark.negativeBackground;
-  const isIOS = Platform.OS === "ios";
+  const isUp = (item.changePct ?? 0) >= 0;
+  const color = isUp ? Colors.dark.positive : Colors.dark.negative;
+  const bgColor = isUp ? Colors.dark.positiveBackground : Colors.dark.negativeBackground;
 
   return (
     <Animated.View style={rowStyle}>
@@ -108,19 +104,7 @@ function MetalRow({ item, isLast }: { item: MetalItem; isLast?: boolean }) {
         pressed && styles.rowPressed,
       ]}
     >
-      <View style={[styles.iconContainer, { backgroundColor: Colors.dark.goldFaint }]}>
-        {item.iconLabel ? (
-          <Text style={styles.iconLabel}>{item.iconLabel}</Text>
-        ) : isIOS ? (
-          <SymbolView
-            name={item.sfIcon ?? "circle.fill"}
-            tintColor={Colors.dark.gold}
-            size={20}
-          />
-        ) : (
-          <Feather name="circle" size={20} color={Colors.dark.gold} />
-        )}
-      </View>
+      <KaratCoin label={item.karat} />
 
       <View style={styles.rowInfo}>
         <Text style={styles.rowSymbol}>{item.symbol}</Text>
@@ -131,24 +115,25 @@ function MetalRow({ item, isLast }: { item: MetalItem; isLast?: boolean }) {
         <Animated.Text style={[styles.rowPrice, priceStyle]}>
           {item.price}
         </Animated.Text>
-        <View style={[styles.changeBadge, { backgroundColor: bgColor }]}>
-          <Text style={[styles.changeText, { color }]}>{item.changePct}</Text>
-        </View>
+        {item.changePct !== null && (
+          <View style={[styles.changeBadge, { backgroundColor: bgColor }]}>
+            <Text style={[styles.changeText, { color }]}>
+              {isUp ? "+" : "−"}
+              {Math.abs(item.changePct).toFixed(2)}%
+            </Text>
+          </View>
+        )}
       </View>
     </Pressable>
     </Animated.View>
   );
 }
 
-// Isolated so the 3s spot tick re-renders these rows only, not the screen.
 // Prices are per GRAM of gold content: (spot / 31.1035) × (karat / 24).
 // Every purity is a fraction of the live spot, so they share gold's day %.
-function PurityRows({ dayOpen }: { dayOpen: number }) {
-  const spotPrice = useSpotPrice();
+function PurityRows() {
+  const { pricePerGram, dayChangePct } = useGoldPrice();
   const { fmt } = useCurrency();
-  const pricePerGram = spotPrice / TROY_OUNCE_GRAMS;
-  const goldPct = dayOpen ? ((spotPrice - dayOpen) / dayOpen) * 100 : 0;
-  const pctText = `${goldPct >= 0 ? "+" : ""}${goldPct.toFixed(2)}%`;
 
   return (
     <>
@@ -160,14 +145,11 @@ function PurityRows({ dayOpen }: { dayOpen: number }) {
             isLast={i === PURITIES.length - 1}
             item={{
               liveValue: price,
-              iconLabel: p.karat,
+              karat: p.karat,
               symbol: `${p.karat} Gold`,
               name: p.name,
-              price: `${fmt(price, { decimals: 2 })}/g`,
-              change: "",
-              changePct: pctText,
-              isPositive: goldPct >= 0,
-              featherIcon: "circle",
+              price: price > 0 ? `${fmt(price, { decimals: 2 })}/g` : "—",
+              changePct: dayChangePct,
             }}
           />
         );
@@ -176,9 +158,84 @@ function PurityRows({ dayOpen }: { dayOpen: number }) {
   );
 }
 
+// Things that move gold. Any that can't be fetched is left out.
+const MARKETS: {
+  symbol: string;
+  label: string;
+  show: (price: number) => string;
+  range: [number, number];
+}[] = [
+  { symbol: "DX-Y.NYB", label: "US dollar index", show: (p) => p.toFixed(2), range: [50, 200] },
+  { symbol: "^TNX", label: "US 10-year yield", show: (p) => `${p.toFixed(2)}%`, range: [0.1, 30] },
+  { symbol: "CL=F", label: "Crude oil", show: (p) => `$${p.toFixed(2)}`, range: [5, 500] },
+  {
+    symbol: "^GSPC",
+    label: "S&P 500",
+    show: (p) => Math.round(p).toLocaleString("en-US"),
+    range: [500, 50000],
+  },
+];
+
+function MarketOverview() {
+  const [quotes, setQuotes] = useState<Record<string, Quote>>({});
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      const load = () =>
+        MARKETS.forEach((m) =>
+          fetchQuote(m.symbol, ...m.range).then((q) => {
+            if (q && !cancelled) setQuotes((prev) => ({ ...prev, [m.symbol]: q }));
+          })
+        );
+      load();
+      const timer = setInterval(load, 60_000);
+      return () => {
+        cancelled = true;
+        clearInterval(timer);
+      };
+    }, [])
+  );
+
+  const known = MARKETS.filter((m) => quotes[m.symbol]);
+  if (!known.length) return null;
+
+  return (
+    <>
+      <FocusReveal style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Market overview</Text>
+      </FocusReveal>
+      <FocusReveal delay={60} style={styles.overviewGrid}>
+        {known.map((m) => {
+          const q = quotes[m.symbol];
+          // A yield's move is quoted in points, not as a percentage of itself
+          const isYield = m.symbol === "^TNX";
+          const move = isYield ? q.price - q.prevClose : q.changePct;
+          const up = move >= 0;
+          return (
+            <View key={m.symbol} style={styles.overviewCard}>
+              <Text style={styles.overviewLabel}>{m.label}</Text>
+              <Text style={styles.overviewValue}>{m.show(q.price)}</Text>
+              <Text
+                style={[
+                  styles.overviewChange,
+                  { color: up ? Colors.dark.positive : Colors.dark.negative },
+                ]}
+              >
+                {up ? "+" : "−"}
+                {Math.abs(move).toFixed(2)}
+                {isYield ? " pts" : "%"}
+              </Text>
+            </View>
+          );
+        })}
+      </FocusReveal>
+    </>
+  );
+}
+
 export default function WatchlistScreen() {
   const insets = useSafeAreaInsets();
-  const { dayOpen } = useGoldPrice();
 
   return (
     <ScrollView
@@ -201,7 +258,7 @@ export default function WatchlistScreen() {
       </FocusReveal>
 
       <FocusReveal delay={40} style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Gold by Purity</Text>
+        <Text style={styles.sectionTitle}>Gold by purity</Text>
       </FocusReveal>
 
       <FocusReveal delay={55} style={styles.unitBanner}>
@@ -214,52 +271,13 @@ export default function WatchlistScreen() {
       </FocusReveal>
 
       <FocusReveal delay={70} style={styles.card}>
-        <PurityRows dayOpen={dayOpen} />
+        <PurityRows />
       </FocusReveal>
 
-      <FocusReveal delay={140} style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Market Overview</Text>
-      </FocusReveal>
-
-      <FocusReveal delay={200} style={styles.overviewGrid}>
-        {[
-          {
-            label: "USD Index",
-            value: "103.42",
-            change: "-0.18%",
-            isPositive: false,
-          },
-          {
-            label: "US 10Y Yield",
-            value: "4.52%",
-            change: "+0.03%",
-            isPositive: true,
-          },
-          {
-            label: "Crude Oil",
-            value: "$78.40",
-            change: "+0.64%",
-            isPositive: true,
-          },
-          { label: "S&P 500", value: "5,214", change: "+0.28%", isPositive: true },
-        ].map((item) => {
-          const color = item.isPositive
-            ? Colors.dark.positive
-            : Colors.dark.negative;
-          return (
-            <View key={item.label} style={styles.overviewCard}>
-              <Text style={styles.overviewLabel}>{item.label}</Text>
-              <Text style={styles.overviewValue}>{item.value}</Text>
-              <Text style={[styles.overviewChange, { color }]}>
-                {item.change}
-              </Text>
-            </View>
-          );
-        })}
-      </FocusReveal>
+      <MarketOverview />
 
       <FocusReveal delay={280} style={styles.goldFactsCard}>
-        <Text style={styles.goldFactsTitle}>Gold Facts</Text>
+        <Text style={styles.goldFactsTitle}>Gold facts</Text>
         {[
           { icon: "globe", text: "1 troy ounce = 31.103 grams" },
           { icon: "bar-chart-2", text: "Over 197,000 tonnes ever mined" },
@@ -289,8 +307,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   pageTitle: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
+    fontSize: 34,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
     marginBottom: 4,
   },
@@ -312,19 +330,6 @@ const styles = StyleSheet.create({
   },
   rowPressed: {
     opacity: 0.7,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_700Bold",
-    color: Colors.dark.gold,
-    letterSpacing: -0.3,
   },
   rowInfo: {
     flex: 1,
@@ -363,8 +368,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
+    fontSize: 24,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
   },
   sectionSub: {
@@ -378,7 +383,7 @@ const styles = StyleSheet.create({
     gap: 9,
     backgroundColor: Colors.dark.goldFaint,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,215,0,0.3)",
+    borderColor: Colors.dark.goldLine,
     borderRadius: 12,
     paddingHorizontal: 13,
     paddingVertical: 11,
@@ -409,9 +414,7 @@ const styles = StyleSheet.create({
   overviewLabel: {
     fontSize: 12,
     fontFamily: "Inter_500Medium",
-    color: Colors.dark.textTertiary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    color: Colors.dark.textSecondary,
   },
   overviewValue: {
     fontSize: 18,
@@ -430,8 +433,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   goldFactsTitle: {
-    fontSize: 17,
-    fontFamily: "Inter_700Bold",
+    fontSize: 22,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
     marginBottom: 4,
   },

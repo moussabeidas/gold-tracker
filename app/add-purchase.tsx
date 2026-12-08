@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
 } from "react-native";
@@ -21,8 +22,12 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { usePortfolio, GoldPurchase } from "@/context/PortfolioContext";
-import { TROY_OUNCE_GRAMS } from "@/context/GoldPriceContext";
-import { fetchGoldPriceOnDate } from "@/lib/marketData";
+import { TROY_OUNCE_GRAMS, useGoldPrice } from "@/context/GoldPriceContext";
+import { useCurrency } from "@/context/CurrencyContext";
+import { GoldAdded } from "@/components/GoldAdded";
+import { fetchGoldPriceOnDate } from "@/lib/goldMarket";
+import { parseDecimal, toDecimalText } from "@/lib/decimal";
+import { useModalTop } from "@/hooks/useModalTop";
 import { scanGoldImage } from "@/lib/goldVision";
 import { parseYmd, toYmd, formatYmd } from "@/lib/dates";
 import { persistImage, resolveImageUri } from "@/lib/images";
@@ -43,6 +48,7 @@ function InputField({
   keyboardType = "default",
   prefix,
   suffix,
+  selectOnFocus = false,
 }: {
   label: string;
   value: string;
@@ -51,6 +57,8 @@ function InputField({
   keyboardType?: "default" | "numeric" | "decimal-pad";
   prefix?: string;
   suffix?: string;
+  /** Typing replaces what's there, for a field the app filled in. */
+  selectOnFocus?: boolean;
 }) {
   return (
     <View style={styles.inputWrapper}>
@@ -64,6 +72,7 @@ function InputField({
           placeholder={placeholder}
           placeholderTextColor={Colors.dark.textTertiary}
           keyboardType={keyboardType}
+          selectTextOnFocus={selectOnFocus}
           returnKeyType="done"
         />
         {suffix ? <Text style={styles.inputAdornRight}>{suffix}</Text> : null}
@@ -76,16 +85,18 @@ export default function AddPurchaseScreen() {
   const insets = useSafeAreaInsets();
   const { addPurchase, updatePurchase, purchases } = usePortfolio();
   const { isPro } = useSubscription();
+  const { pricePerGram } = useGoldPrice();
+  const { fmt } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editing = id ? purchases.find((p) => p.id === id) : undefined;
 
   const [type, setType] = useState<GoldType>(editing?.type ?? "bar");
   const [name, setName] = useState(editing?.name ?? "");
   const [weightGrams, setWeightGrams] = useState(
-    editing ? String(editing.weightGrams) : ""
+    editing ? toDecimalText(editing.weightGrams) : ""
   );
   const [pricePaid, setPricePaid] = useState(
-    editing ? editing.pricePaid.toFixed(2) : ""
+    editing ? toDecimalText(editing.pricePaid, 2) : ""
   );
   const [purchaseDate, setPurchaseDate] = useState(
     editing?.purchaseDate ?? toYmd(new Date())
@@ -95,6 +106,8 @@ export default function AddPurchaseScreen() {
   );
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [isSaving, setIsSaving] = useState(false);
+  // Set once new gold is saved: shows the "Gold added" moment.
+  const [added, setAdded] = useState<{ grams: number; first: boolean } | null>(null);
   const [imageLoading, setImageLoading] = useState(false);
   const [estimate, setEstimate] = useState<{
     cost: number;
@@ -160,7 +173,7 @@ export default function AddPurchaseScreen() {
       setWeightGrams((prev) => {
         if (prev.trim()) return prev;
         filled.push(`${result.weightGrams}g`);
-        return String(result.weightGrams);
+        return toDecimalText(result.weightGrams!);
       });
     }
     if (filled.length || result.type) {
@@ -177,7 +190,7 @@ export default function AddPurchaseScreen() {
   // market cost for the entered weight.
   useEffect(() => {
     setEstimate(null);
-    const weight = parseFloat(weightGrams);
+    const weight = parseDecimal(weightGrams);
     const parsedDate = parseYmd(purchaseDate);
     if (!parsedDate || !weight || weight <= 0) return;
     const dateMs = parsedDate.getTime();
@@ -186,7 +199,7 @@ export default function AddPurchaseScreen() {
     let cancelled = false;
     setEstimating(true);
     const timer = setTimeout(() => {
-      fetchGoldPriceOnDate("XAUUSD=X", dateMs)
+      fetchGoldPriceOnDate(dateMs)
         .then((pricePerOz) => {
           if (cancelled || !pricePerOz) return;
           const cost = (weight / TROY_OUNCE_GRAMS) * pricePerOz;
@@ -195,7 +208,7 @@ export default function AddPurchaseScreen() {
           setPricePaid((prev) => {
             if (priceEdited.current && prev.trim()) return prev;
             priceAutoFilled.current = true;
-            return cost.toFixed(2);
+            return toDecimalText(cost, 2);
           });
         })
         .finally(() => {
@@ -213,7 +226,7 @@ export default function AddPurchaseScreen() {
     Haptics.selectionAsync();
     priceEdited.current = false;
     priceAutoFilled.current = true;
-    setPricePaid(estimate.cost.toFixed(2));
+    setPricePaid(toDecimalText(estimate.cost, 2));
   };
 
   const openDatePicker = () => {
@@ -308,18 +321,17 @@ export default function AddPurchaseScreen() {
       Alert.alert("Missing name", "Please enter a name for this purchase.");
       return;
     }
-    const weight = parseFloat(weightGrams);
+    const weight = parseDecimal(weightGrams);
     if (!weight || weight <= 0) {
       Alert.alert("Invalid weight", "Please enter a valid weight in grams.");
       return;
     }
-    const price = parseFloat(pricePaid);
-    if (!price || price < 0) {
+    const price = parseDecimal(pricePaid);
+    if (!price) {
       Alert.alert("Invalid price", "Please enter what you paid.");
       return;
     }
 
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setIsSaving(true);
 
     // Move fresh picker photos out of the volatile cache before saving
@@ -345,23 +357,45 @@ export default function AddPurchaseScreen() {
     }
 
     setIsSaving(false);
+    if (editing) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.back();
+    } else {
+      Keyboard.dismiss();
+      setAdded({ grams: weight, first: wasFirst });
+    }
+  };
+
+  const leaveAfterAdding = async () => {
     router.back();
 
     // Right after someone sees their first gold valued is when Pro makes
     // the most sense — offer it once, ever.
-    if (wasFirst && !isPro) {
+    if (added?.first && !isPro) {
       const shown = await AsyncStorage.getItem(FIRST_GOLD_OFFER_KEY).catch(() => "1");
       if (!shown) {
         await AsyncStorage.setItem(FIRST_GOLD_OFFER_KEY, "1").catch(() => {});
         setTimeout(() => {
           router.push({ pathname: "/paywall", params: { from: "first_gold" } });
-        }, 1200);
+        }, 2500);
       }
     }
   };
 
-  const topPad =
-    Platform.OS === "web" ? insets.top + 67 : insets.top + 12;
+  const topPad = useModalTop();
+
+  if (added) {
+    return (
+      <GoldAdded
+        title={added.first ? "Your first gold is in" : "Gold added"}
+        value={pricePerGram > 0 ? fmt(added.grams * pricePerGram, { decimals: 2 }) : null}
+        detail={`${name.trim()}, ${toDecimalText(added.grams)} g${
+          pricePerGram > 0 ? ", at today's price" : ""
+        }`}
+        onDone={leaveAfterAdding}
+      />
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -503,7 +537,7 @@ export default function AddPurchaseScreen() {
             label="Weight"
             value={weightGrams}
             onChangeText={setWeightGrams}
-            placeholder="31.10"
+            placeholder={toDecimalText(31.1, 2)}
             keyboardType="decimal-pad"
             suffix="grams"
           />
@@ -511,7 +545,8 @@ export default function AddPurchaseScreen() {
             label="Price Paid (USD)"
             value={pricePaid}
             onChangeText={handlePriceChange}
-            placeholder="3,150.00"
+            selectOnFocus
+            placeholder={toDecimalText(0, 2)}
             keyboardType="decimal-pad"
             prefix="$"
           />
@@ -532,7 +567,8 @@ export default function AddPurchaseScreen() {
             >
               <Feather name="clock" size={14} color={Colors.dark.gold} />
               <Text style={styles.estimateText}>
-                Market value on {estimate.date}: $
+                Market value on{" "}
+                {formatYmd(estimate.date, { month: "short", day: "numeric", year: "numeric" })}: $
                 {estimate.cost.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -719,7 +755,7 @@ const styles = StyleSheet.create({
     gap: 7,
     backgroundColor: Colors.dark.goldFaint,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.35)",
+    borderColor: "rgba(233,198,92,0.35)",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -827,7 +863,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: Colors.dark.goldFaint,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.35)",
+    borderColor: "rgba(233,198,92,0.35)",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,

@@ -32,6 +32,9 @@ import { ReferralProvider } from "@/context/ReferralContext";
 import { SubscriptionProvider } from "@/context/SubscriptionContext";
 import { useAuth } from "@/lib/auth";
 
+// A link straight to a pop-up (widget, invite) still gets the app behind it.
+export const unstable_settings = { initialRouteName: "(tabs)" };
+
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();

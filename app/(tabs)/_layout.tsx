@@ -12,7 +12,7 @@ import Colors from "@/constants/colors";
 
 function NativeTabLayout() {
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={Colors.dark.gold}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf={{ default: "chart.line.uptrend.xyaxis", selected: "chart.line.uptrend.xyaxis" }} />
         <NativeTabs.Trigger.Label>Gold</NativeTabs.Trigger.Label>
