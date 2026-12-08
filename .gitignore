@@ -16,12 +16,12 @@ android/
 *.jks
 *.p8
 
-# Allow store-assets credentials (intentionally committed)
+# Signing keys stay out of the repository (see the IOS_SIGNING secret)
+credentials.json
 *.key
 *.pem
 *.p12
 *.mobileprovision
-!store-assets/*.p12
 !store-assets/*.mobileprovision
 
 # Metro
