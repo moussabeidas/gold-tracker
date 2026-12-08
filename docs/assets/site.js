@@ -219,5 +219,4 @@
   for (const l of lines) l.show(0);
   paint(); onScroll(); refresh();
   setInterval(refresh, 30000); addEventListener('visibilitychange', refresh);
-  $$('[data-metal]').forEach(e => quote(e.dataset.metal).then(p => e.textContent = usd(p)).catch(() => {}));
 }
