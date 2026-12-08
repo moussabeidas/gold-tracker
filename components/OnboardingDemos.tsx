@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#161619",
     padding: 13,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.25)",
+    borderColor: "rgba(233,198,92,0.28)",
     shadowColor: "#000",
     shadowOpacity: 0.55,
     shadowRadius: 16,

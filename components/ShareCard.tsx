@@ -8,17 +8,19 @@ const COIN = require("@/assets/images/splash-icon.png");
 
 export interface ShareCardData {
   price: number;
-  change: number;
-  changePct: number;
-  isPositive: boolean;
+  /** Since yesterday's close; null when that isn't known */
+  change: number | null;
+  changePct: number | null;
 }
 
 // A fixed-size branded card captured off-screen and shared via the native
 // share sheet. Rendered at 2x for crisp output.
 export const ShareCard = forwardRef<React.ComponentRef<typeof View>, { data: ShareCardData }>(
   ({ data }, ref) => {
-    const { fmt } = useCurrency();
-    const color = data.isPositive ? Colors.dark.positive : Colors.dark.negative;
+    const { currency, fmt } = useCurrency();
+    const { change, changePct } = data;
+    const isUp = (change ?? 0) >= 0;
+    const color = isUp ? Colors.dark.positive : Colors.dark.negative;
     const today = new Date().toLocaleDateString("en-US", {
       weekday: "long",
       month: "long",
@@ -29,7 +31,7 @@ export const ShareCard = forwardRef<React.ComponentRef<typeof View>, { data: Sha
     return (
       <View ref={ref} collapsable={false} style={styles.card}>
         <LinearGradient
-          colors={["#1a1407", "#0a0704", "#000000"]}
+          colors={["#3B2F12", "#1A140A", "#0C0A07"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -40,16 +42,20 @@ export const ShareCard = forwardRef<React.ComponentRef<typeof View>, { data: Sha
         </View>
 
         <View style={styles.center}>
-          <Text style={styles.symbol}>GOLD · XAU/USD</Text>
-          <Text style={styles.price}>{fmt(data.price, { decimals: 2 })}</Text>
+          <Text style={styles.symbol}>GOLD · XAU/{currency.code}</Text>
+          <Text style={styles.price} numberOfLines={1} adjustsFontSizeToFit>
+            {fmt(data.price, { decimals: 2 })}
+          </Text>
           <Text style={styles.unit}>per troy ounce · 24K (999.9 fine)</Text>
-          <View style={[styles.badge, { borderColor: color }]}>
-            <Text style={[styles.badgeText, { color }]}>
-              {data.isPositive ? "▲ " : "▼ "}
-              {fmt(Math.abs(data.change), { decimals: 2 })} ({data.isPositive ? "+" : ""}
-              {data.changePct.toFixed(2)}%) today
-            </Text>
-          </View>
+          {change !== null && changePct !== null && (
+            <View style={[styles.badge, { borderColor: color }]}>
+              <Text style={[styles.badgeText, { color }]}>
+                {isUp ? "▲ " : "▼ "}
+                {fmt(Math.abs(change), { decimals: 2 })} ({isUp ? "+" : "−"}
+                {Math.abs(changePct).toFixed(2)}%) today
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.footer}>
@@ -73,7 +79,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     padding: 28,
     justifyContent: "space-between",
-    backgroundColor: "#000",
+    backgroundColor: Colors.dark.background,
   },
   brandRow: {
     flexDirection: "row",

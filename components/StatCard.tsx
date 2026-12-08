@@ -12,7 +12,9 @@ export function StatCard({ label, value, subValue }: StatCardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
       {subValue ? <Text style={styles.subValue}>{subValue}</Text> : null}
     </View>
   );
@@ -26,14 +28,12 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 4,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: Colors.dark.border,
   },
   label: {
     fontSize: 12,
     color: Colors.dark.textSecondary,
     fontFamily: "Inter_500Medium",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   value: {
     fontSize: 17,

@@ -1,27 +1,22 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
-import Svg, { Path, Defs, LinearGradient, Stop } from "react-native-svg";
-import { Feather } from "@expo/vector-icons";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 
-import Colors from "@/constants/colors";
-import { AnimatedPressable } from "@/components/AnimatedPressable";
-import { TROY_OUNCE_GRAMS } from "@/context/GoldPriceContext";
+import Colors, { CARD_FILL, DISPLAY_FONT, GOLD_FILL } from "@/constants/colors";
+import { GoldButton } from "@/components/GoldButton";
+import { Glow, GoldDust } from "@/components/GoldLight";
+import { HoldingsChart, type HoldingsPoint } from "@/components/HoldingsChart";
+import { TROY_OUNCE_GRAMS, useGoldPrice } from "@/context/GoldPriceContext";
 import type { GoldPurchase } from "@/context/PortfolioContext";
 import { useCurrency } from "@/context/CurrencyContext";
-import { fetchSeries, type Candle } from "@/lib/marketData";
+import { fetchGoldSeries } from "@/lib/goldMarket";
+import type { Candle } from "@/lib/marketData";
 import { track } from "@/lib/analytics";
 
-const CHART_H = 150;
+const CHART_H = 172;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GOLD_SYMBOLS = ["XAUUSD=X", "GC=F"];
-
-interface Point {
-  time: number;
-  value: number;
-  cost: number;
-}
 
 function purchaseTime(p: GoldPurchase): number {
   const t = Date.parse(p.purchaseDate);
@@ -31,64 +26,71 @@ function purchaseTime(p: GoldPurchase): number {
 /**
  * Walk the daily gold series once, adding each holding on its purchase day,
  * so the value line steps up when gold was bought and tracks the market in
- * between. Cost is what was paid for everything held by that day.
+ * between. Cost is what was paid for everything held by that day. Ends on
+ * the live price, so it agrees with the total at the top of the screen.
  */
-function buildPoints(candles: Candle[], purchases: GoldPurchase[]): Point[] {
+function buildPoints(
+  candles: Candle[],
+  purchases: GoldPurchase[],
+  pricePerGram: number
+): HoldingsPoint[] {
   const sorted = [...purchases].sort((a, b) => purchaseTime(a) - purchaseTime(b));
   const start = purchaseTime(sorted[0]);
-  const points: Point[] = [];
+  const points: HoldingsPoint[] = [];
   let idx = 0;
   let grams = 0;
   let cost = 0;
-  for (const c of candles) {
-    if (c.time < start - DAY_MS) continue;
-    while (idx < sorted.length && purchaseTime(sorted[idx]) <= c.time + DAY_MS) {
+  const buyUpTo = (time: number) => {
+    while (idx < sorted.length && purchaseTime(sorted[idx]) <= time) {
       grams += sorted[idx].weightGrams;
       cost += sorted[idx].pricePaid;
       idx++;
     }
-    points.push({ time: c.time, value: grams * (c.price / TROY_OUNCE_GRAMS), cost });
+  };
+  for (const c of candles) {
+    buyUpTo(c.time + DAY_MS);
+    if (c.time < start - DAY_MS || !grams) continue;
+    points.push({ value: grams * (c.price / TROY_OUNCE_GRAMS), cost });
   }
-  return points;
+  const thinned = thin(points);
+  buyUpTo(Infinity);
+  if (pricePerGram > 0) thinned.push({ value: grams * pricePerGram, cost });
+  return thinned;
 }
 
-async function fetchHistory(earliest: number): Promise<Candle[] | null> {
-  const ageDays = (Date.now() - earliest) / DAY_MS;
-  const [range, interval] =
-    ageDays > 1800 ? ["max", "1wk"] : ageDays > 360 ? ["5y", "1wk"] : ["1y", "1d"];
-  for (const symbol of GOLD_SYMBOLS) {
-    const candles = await fetchSeries(symbol, range, interval, 500, 20000);
-    if (candles?.length) return candles;
-  }
-  return null;
-}
-
-function linePath(
-  points: Point[],
-  pick: (p: Point) => number,
-  w: number,
-  min: number,
-  max: number
-): string {
-  const span = max - min || 1;
-  const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * w : 0);
-  const y = (v: number) => CHART_H - ((v - min) / span) * (CHART_H - 8) - 4;
-  return points
-    .map((p, i) => `${i ? "L" : "M"} ${x(i).toFixed(1)} ${y(pick(p)).toFixed(1)}`)
-    .join(" ");
-}
-
-function thin(points: Point[], max = 160): Point[] {
+function thin(points: HoldingsPoint[], max = 120): HoldingsPoint[] {
   if (points.length <= max) return points;
   const stride = Math.ceil(points.length / max);
-  const out = points.filter((_, i) => i % stride === 0);
-  if (out[out.length - 1] !== points[points.length - 1]) out.push(points[points.length - 1]);
-  return out;
+  return points.filter((_, i) => i % stride === 0);
 }
 
+function fetchHistory(earliest: number): Promise<Candle[] | null> {
+  const ageDays = (Date.now() - earliest) / DAY_MS;
+  if (ageDays > 1800) return fetchGoldSeries("max", "1wk");
+  if (ageDays > 360) return fetchGoldSeries("5y", "1wk");
+  return fetchGoldSeries("1y", "1d");
+}
+
+// What the locked card plays: three purchases, and gold doing what gold does.
+// Marked "Example" on screen, because it isn't anyone's real gold.
+const EXAMPLE: HoldingsPoint[] = (() => {
+  const buys: Record<number, number> = { 0: 1, 17: 0.55, 33: 0.4 };
+  let grams = 0;
+  let cost = 0;
+  return Array.from({ length: 54 }, (_, i) => {
+    const price =
+      100 + i * 0.95 + Math.sin(i / 3.1) * 5 + Math.sin(i / 1.3) * 1.6 - (i > 38 && i < 46 ? 5 : 0);
+    if (buys[i]) {
+      grams += buys[i];
+      cost += buys[i] * price;
+    }
+    return { value: grams * price, cost };
+  });
+})();
+
 /**
- * Pro: portfolio value vs. cost basis since the first purchase. Free users
- * see the card with a sample curve and an unlock button.
+ * Pro: portfolio value against what was paid since the first purchase.
+ * Everyone else sees the same chart playing an example, and the way in.
  */
 export function PortfolioHistoryCard({
   purchases,
@@ -98,14 +100,12 @@ export function PortfolioHistoryCard({
   isPro: boolean;
 }) {
   const { fmt } = useCurrency();
+  const { pricePerGram } = useGoldPrice();
   const [candles, setCandles] = useState<Candle[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [width, setWidth] = useState(0);
 
-  const earliest = useMemo(
-    () => Math.min(...purchases.map(purchaseTime)),
-    [purchases]
-  );
+  const earliest = useMemo(() => Math.min(...purchases.map(purchaseTime)), [purchases]);
 
   useEffect(() => {
     if (!isPro || !purchases.length) return;
@@ -122,8 +122,13 @@ export function PortfolioHistoryCard({
   }, [isPro, earliest, purchases.length]);
 
   const points = useMemo(
-    () => (candles && purchases.length ? thin(buildPoints(candles, purchases)) : []),
-    [candles, purchases]
+    () =>
+      !isPro
+        ? EXAMPLE
+        : candles && purchases.length
+          ? buildPoints(candles, purchases, pricePerGram)
+          : [],
+    [isPro, candles, purchases, pricePerGram]
   );
 
   const openPaywall = () => {
@@ -134,116 +139,87 @@ export function PortfolioHistoryCard({
 
   if (!purchases.length) return null;
 
-  const header = (
-    <View style={styles.headerRow}>
-      <Text style={styles.title}>Your gold over time</Text>
-      {!isPro && (
-        <View style={styles.proBadge}>
-          <Text style={styles.proBadgeText}>PRO</Text>
-        </View>
-      )}
-    </View>
-  );
-
-  if (!isPro) {
-    // Illustrative curve only — real figures stay behind the unlock.
-    const sample: Point[] = Array.from({ length: 40 }, (_, i) => ({
-      time: i,
-      value: 100 + i * 1.6 + Math.sin(i / 2.4) * 6,
-      cost: 100,
-    }));
-    return (
-      <View style={styles.card} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 32)}>
-        {header}
-        <Text style={styles.sub}>
-          See how much your gold has gained since you bought it.
-        </Text>
-        {width > 0 && (
-          <View style={styles.lockedChart}>
-            <Svg width={width} height={CHART_H}>
-              <Path
-                d={linePath(sample, (p) => p.value, width, 90, 175)}
-                stroke={Colors.dark.gold}
-                strokeWidth={2}
-                fill="none"
-                opacity={0.35}
-              />
-              <Path
-                d={linePath(sample, (p) => p.cost, width, 90, 175)}
-                stroke={Colors.dark.textTertiary}
-                strokeWidth={1.5}
-                strokeDasharray="5,5"
-                fill="none"
-                opacity={0.35}
-              />
-            </Svg>
-            <View style={styles.lockOverlay}>
-              <AnimatedPressable scaleDown={0.96} onPress={openPaywall} style={styles.unlockBtn}>
-                <Feather name="lock" size={14} color={Colors.dark.background} />
-                <Text style={styles.unlockText}>Unlock with Pro</Text>
-              </AnimatedPressable>
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  }
-
   const last = points[points.length - 1];
-  const min = points.length ? Math.min(...points.map((p) => Math.min(p.value, p.cost))) : 0;
-  const max = points.length ? Math.max(...points.map((p) => Math.max(p.value, p.cost))) : 1;
-  const gain = last ? last.value - last.cost : 0;
-  const gainColor = gain >= 0 ? Colors.dark.positive : Colors.dark.negative;
-  const valuePath = width > 0 && points.length > 1 ? linePath(points, (p) => p.value, width, min, max) : "";
+  const gain = isPro && last ? last.value - last.cost : 0;
+  const gainText = `${gain >= 0 ? "+" : "−"}${fmt(Math.abs(gain), { decimals: 0 })}`;
   const since = new Date(earliest).toLocaleDateString(undefined, {
-    month: "short",
+    month: "long",
     year: "numeric",
   });
 
   return (
-    <View style={styles.card} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 32)}>
-      {header}
-      {last ? (
+    <View style={styles.card} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 2)}>
+      <LinearGradient
+        colors={CARD_FILL}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.9, y: 0 }}
+        end={{ x: 0.2, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Glow size={320} opacity={0.3} style={styles.sun} />
+      <GoldDust />
+
+      <View style={styles.head}>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Your gold over time</Text>
+          {!isPro && (
+            <View style={styles.proBadge}>
+              <LinearGradient
+                colors={GOLD_FILL}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <Text style={styles.proBadgeText}>PRO</Text>
+            </View>
+          )}
+        </View>
         <Text style={styles.sub}>
-          Since {since}:{" "}
-          <Text style={{ color: gainColor, fontFamily: "Inter_700Bold" }}>
-            {gain >= 0 ? "+" : "−"}
-            {fmt(Math.abs(gain), { decimals: 0 })}
-          </Text>
+          {isPro
+            ? `What it's worth against what you paid, since ${since}.`
+            : "See its gain or loss since you bought it."}
         </Text>
-      ) : null}
-      {valuePath ? (
+      </View>
+
+      {width > 0 && points.length > 1 ? (
         <>
-          <Svg width={width} height={CHART_H}>
-            <Defs>
-              <LinearGradient id="pvFill" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={Colors.dark.gold} stopOpacity={0.25} />
-                <Stop offset="1" stopColor={Colors.dark.gold} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Path d={`${valuePath} L ${width} ${CHART_H} L 0 ${CHART_H} Z`} fill="url(#pvFill)" />
-            <Path
-              d={linePath(points, (p) => p.cost, width, min, max)}
-              stroke={Colors.dark.textTertiary}
-              strokeWidth={1.5}
-              strokeDasharray="5,5"
-              fill="none"
-            />
-            <Path d={valuePath} stroke={Colors.dark.gold} strokeWidth={2.2} fill="none" />
-          </Svg>
+          <HoldingsChart
+            points={points}
+            width={width}
+            height={CHART_H}
+            bubble={isPro ? gainText : "Up or down?"}
+            bubbleColor={isPro && gain < 0 ? "#A3211A" : Colors.dark.ink}
+          />
           <View style={styles.legend}>
-            <View style={[styles.legendDot, { backgroundColor: Colors.dark.gold }]} />
-            <Text style={styles.legendText}>Value</Text>
-            <View style={[styles.legendDot, { backgroundColor: Colors.dark.textTertiary }]} />
+            <View style={styles.key} />
+            <Text style={styles.legendText}>Worth</Text>
+            <View style={styles.dashKey}>
+              <View style={styles.dash} />
+              <View style={styles.dash} />
+            </View>
             <Text style={styles.legendText}>What you paid</Text>
+            {!isPro && <Text style={styles.example}>Example</Text>}
           </View>
         </>
-      ) : failed ? (
-        <Text style={styles.sub}>Price history is unavailable right now.</Text>
+      ) : isPro && (failed || candles) ? (
+        <Text style={styles.message}>
+          {failed
+            ? "Price history isn't available right now. Try again in a little while."
+            : "Your line starts tomorrow, once the price has had a day to move."}
+        </Text>
       ) : (
         <View style={styles.loading}>
           <ActivityIndicator color={Colors.dark.gold} />
         </View>
+      )}
+
+      {!isPro && (
+        <GoldButton
+          label="Unlock with Pro"
+          icon="lock"
+          onPress={openPaywall}
+          style={styles.unlock}
+        />
       )}
     </View>
   );
@@ -251,76 +227,98 @@ export function PortfolioHistoryCard({
 
 const styles = StyleSheet.create({
   card: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#453817",
+    overflow: "hidden",
     backgroundColor: Colors.dark.surfaceElevated,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
   },
-  headerRow: {
+  sun: {
+    top: -150,
+    right: -90,
+  },
+  head: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    gap: 6,
+  },
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    justifyContent: "space-between",
+    gap: 10,
   },
   title: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
+    flexShrink: 1,
+    fontSize: 25,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
   },
   proBadge: {
-    backgroundColor: Colors.dark.gold,
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
+    borderRadius: 8,
+    overflow: "hidden",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
   proBadgeText: {
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: "Inter_700Bold",
-    color: "#000",
-    letterSpacing: 0.6,
+    color: Colors.dark.ink,
+    letterSpacing: 1,
   },
   sub: {
-    fontSize: 13.5,
+    fontSize: 15,
+    lineHeight: 21,
     fontFamily: "Inter_400Regular",
     color: Colors.dark.textSecondary,
-  },
-  lockedChart: {
-    height: CHART_H,
-  },
-  lockOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  unlockBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    backgroundColor: Colors.dark.gold,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  unlockText: {
-    fontSize: 14.5,
-    fontFamily: "Inter_700Bold",
-    color: Colors.dark.background,
   },
   legend: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 7,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 18,
   },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginLeft: 4,
+  key: {
+    width: 14,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: Colors.dark.gold,
+  },
+  dashKey: {
+    flexDirection: "row",
+    gap: 3,
+    marginLeft: 10,
+  },
+  dash: {
+    width: 6,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: Colors.dark.textSecondary,
   },
   legendText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
     color: Colors.dark.textSecondary,
-    marginRight: 8,
+  },
+  example: {
+    marginLeft: "auto",
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+    color: Colors.dark.textTertiary,
+  },
+  unlock: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+  },
+  message: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontFamily: "Inter_400Regular",
+    color: Colors.dark.text,
+    paddingHorizontal: 20,
+    paddingVertical: 26,
   },
   loading: {
     height: CHART_H,

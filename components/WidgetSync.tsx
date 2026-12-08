@@ -11,7 +11,7 @@ import { initAlerts, checkPriceAgainstTargets } from "@/lib/alerts";
 // WidgetKit extension (and, later, the Live Activity) can render them.
 // Renders nothing — it's a side-effect sink that lives inside both providers.
 export function WidgetSync() {
-  const { anchorPrice, dayOpen, isLive } = useGoldPrice();
+  const { anchorPrice, prevClose, isLive } = useGoldPrice();
   const { totalWeightGrams, totalInvested, purchases } = usePortfolio();
   const { isPro } = useSubscription();
   const lastPublished = useRef(0);
@@ -28,10 +28,10 @@ export function WidgetSync() {
 
   useEffect(() => {
     // The anchor moves every 30s; that cadence is plenty for a widget, and
-    // publishing on it (rather than the 3s cosmetic tick) keeps writes cheap.
+    // publishing on it keeps writes cheap.
     publishWidgetSnapshot({
       price: anchorPrice,
-      prevClose: dayOpen,
+      prevClose,
       pureGrams: totalWeightGrams,
       costBasis: totalInvested,
       holdingsCount: purchases.length,
@@ -39,7 +39,7 @@ export function WidgetSync() {
       pro: isPro,
     });
     lastPublished.current = Date.now();
-  }, [anchorPrice, dayOpen, totalWeightGrams, totalInvested, purchases.length, isPro]);
+  }, [anchorPrice, prevClose, totalWeightGrams, totalInvested, purchases.length, isPro]);
 
   // Also refresh the moment the app returns to the foreground, so a widget
   // tapped after a long background stint hands off a current snapshot.
@@ -48,7 +48,7 @@ export function WidgetSync() {
       if (state === "active") {
         publishWidgetSnapshot({
           price: anchorPrice,
-          prevClose: dayOpen,
+          prevClose,
           pureGrams: totalWeightGrams,
           costBasis: totalInvested,
           holdingsCount: purchases.length,
@@ -58,7 +58,7 @@ export function WidgetSync() {
       }
     });
     return () => sub.remove();
-  }, [anchorPrice, dayOpen, totalWeightGrams, totalInvested, purchases.length, isPro]);
+  }, [anchorPrice, prevClose, totalWeightGrams, totalInvested, purchases.length, isPro]);
 
   return null;
 }
