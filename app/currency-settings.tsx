@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   FlatList,
-  Platform,
   Alert,
   ActivityIndicator,
 } from "react-native";
@@ -14,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
+import { useModalTop } from "@/hooks/useModalTop";
 import Colors from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -21,6 +21,7 @@ import { CURRENCIES, type Currency } from "@/lib/currency";
 
 export default function CurrencySettingsScreen() {
   const insets = useSafeAreaInsets();
+  const modalTop = useModalTop();
   const { currency, switching, setCurrency } = useCurrency();
   const [query, setQuery] = useState("");
   const [pendingCode, setPendingCode] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export default function CurrencySettingsScreen() {
       <View
         style={[
           styles.header,
-          { paddingTop: Platform.OS === "web" ? 20 : insets.top + 8 },
+          { paddingTop: modalTop },
         ]}
       >
         <AnimatedPressable

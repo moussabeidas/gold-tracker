@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Alert } from "react-native";
+import { View, Text, StyleSheet, Alert, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
 
-import Colors from "@/constants/colors";
+import Colors, { DISPLAY_FONT } from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
+import { GoldButton } from "@/components/GoldButton";
+import { Glow, GoldDust } from "@/components/GoldLight";
 import { SpinningCoin } from "@/components/SpinningCoin";
 import { useGoldPrice, TROY_OUNCE_GRAMS } from "@/context/GoldPriceContext";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -57,6 +59,7 @@ function Point({ icon, text }: { icon: string; text: string }) {
  */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ mode?: string; replay?: string }>();
   const mode: Mode = params.mode === "intro" ? "intro" : "tour";
   const replay = params.replay === "1";
@@ -121,7 +124,7 @@ export default function WelcomeScreen() {
   const pages = [
     // 1 — live price, charts, news
     <>
-      <SpinningCoin size={80} periodMs={5000} />
+      <SpinningCoin size={112} periodMs={6000} />
       <Text style={styles.eyebrow}>{mode === "intro" ? t.welcomeEyebrow : t.tourEyebrow}</Text>
       <Text style={styles.title}>{mode === "intro" ? t.welcomeTitle : t.tourTitle}</Text>
       {livePrice ? (
@@ -208,6 +211,11 @@ export default function WelcomeScreen() {
   ];
 
   return (
+    <View style={styles.screen}>
+    <View pointerEvents="none" style={styles.sky}>
+      <Glow size={620} opacity={0.34} style={{ top: -120, left: width / 2 - 310 }} />
+      <GoldDust />
+    </View>
     <View
       style={[
         styles.container,
@@ -234,29 +242,21 @@ export default function WelcomeScreen() {
       <View style={styles.footer}>
         {step < LAST ? (
           <>
-            <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={() => goTo(step + 1)}>
-              <Text style={styles.ctaText}>{t.continue}</Text>
-              <Feather name="arrow-right" size={16} color={Colors.dark.background} />
-            </AnimatedPressable>
+            <GoldButton label={t.continue} onPress={() => goTo(step + 1)} />
             <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("skip")}>
               <Text style={styles.laterText}>{t.skip}</Text>
             </AnimatedPressable>
           </>
         ) : mode === "intro" ? (
           <>
-            <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={() => finish("add_gold")}>
-              <Feather name="plus" size={16} color={Colors.dark.background} />
-              <Text style={styles.ctaText}>{t.addFirstGold}</Text>
-            </AnimatedPressable>
+            <GoldButton icon="plus" label={t.addFirstGold} onPress={() => finish("add_gold")} />
             <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("explore")}>
               <Text style={styles.laterText}>{t.exploreFirst}</Text>
             </AnimatedPressable>
           </>
         ) : (
           <>
-            <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={() => finish("done")}>
-              <Text style={styles.ctaText}>{t.done}</Text>
-            </AnimatedPressable>
+            <GoldButton label={t.done} onPress={() => finish("done")} />
             {!isPro && (
               <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("see_pro")}>
                 <Text style={styles.laterText}>{t.seePro}</Text>
@@ -265,6 +265,7 @@ export default function WelcomeScreen() {
           </>
         )}
       </View>
+    </View>
     </View>
   );
 }
@@ -275,8 +276,15 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: "center",
     flex: 1,
-    backgroundColor: Colors.dark.background,
     paddingHorizontal: 24,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+  },
+  sky: {
+    ...StyleSheet.absoluteFill,
+    overflow: "hidden",
   },
   dots: {
     flexDirection: "row",
@@ -317,11 +325,11 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6,
   },
   title: {
-    fontSize: 27,
-    fontFamily: "Inter_700Bold",
+    fontSize: 34,
+    lineHeight: 40,
+    fontFamily: DISPLAY_FONT,
     color: Colors.dark.text,
     textAlign: "center",
-    letterSpacing: -0.4,
   },
   body: {
     fontSize: 15.5,
@@ -343,7 +351,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.22)",
+    borderColor: "rgba(233,198,92,0.24)",
   },
   liveDot: {
     width: 7,
@@ -359,7 +367,7 @@ const styles = StyleSheet.create({
   },
   points: {
     alignSelf: "stretch",
-    backgroundColor: "rgba(255,215,0,0.05)",
+    backgroundColor: "rgba(233,198,92,0.06)",
     borderRadius: 16,
     padding: 16,
     gap: 13,
@@ -407,7 +415,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.35)",
+    borderColor: "rgba(233,198,92,0.35)",
   },
   secondaryCtaText: {
     fontSize: 15.5,
@@ -417,21 +425,6 @@ const styles = StyleSheet.create({
   footer: {
     gap: 4,
     paddingTop: 12,
-  },
-  cta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    alignSelf: "stretch",
-    backgroundColor: Colors.dark.gold,
-    borderRadius: 14,
-    paddingVertical: 16,
-  },
-  ctaText: {
-    fontSize: 16.5,
-    fontFamily: "Inter_700Bold",
-    color: Colors.dark.background,
   },
   purityList: {
     alignSelf: "stretch",

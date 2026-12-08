@@ -7,13 +7,13 @@ import {
   Switch,
   TextInput,
   Alert,
-  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
+import { useModalTop } from "@/hooks/useModalTop";
 import Colors from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useGoldPrice } from "@/context/GoldPriceContext";
@@ -30,6 +30,7 @@ import {
 
 export default function AlertsSettingsScreen() {
   const insets = useSafeAreaInsets();
+  const modalTop = useModalTop();
   const { anchorPrice } = useGoldPrice();
   const { isPro } = useSubscription();
   const [prefs, setPrefs] = useState<AlertPrefs>(DEFAULT_PREFS);
@@ -113,7 +114,7 @@ export default function AlertsSettingsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 20 : insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: modalTop }]}>
         <AnimatedPressable scaleDown={0.9} onPress={() => router.back()} style={styles.closeButton}>
           <Feather name="chevron-down" size={22} color={Colors.dark.text} />
         </AnimatedPressable>
@@ -209,7 +210,7 @@ export default function AlertsSettingsScreen() {
                   onChangeText={setAboveText}
                   onEndEditing={() => commitTarget("above", aboveText)}
                   keyboardType="number-pad"
-                  placeholder={String(Math.round(anchorPrice + 50))}
+                  placeholder={anchorPrice > 0 ? String(Math.round(anchorPrice + 50)) : ""}
                   placeholderTextColor={Colors.dark.textTertiary}
                   returnKeyType="done"
                 />
@@ -231,7 +232,7 @@ export default function AlertsSettingsScreen() {
                   onChangeText={setBelowText}
                   onEndEditing={() => commitTarget("below", belowText)}
                   keyboardType="number-pad"
-                  placeholder={String(Math.round(anchorPrice - 50))}
+                  placeholder={anchorPrice > 0 ? String(Math.round(anchorPrice - 50)) : ""}
                   placeholderTextColor={Colors.dark.textTertiary}
                   returnKeyType="done"
                 />
@@ -241,9 +242,12 @@ export default function AlertsSettingsScreen() {
         )}
 
         <Text style={styles.footnote}>
-          Live price checks run while the app is open and periodically in the
-          background. Spot gold is currently ${anchorPrice.toFixed(2)} per
-          troy ounce.
+          Prices are checked while the app is open. In the background, your
+          iPhone decides how often, so an alert can arrive some time after the
+          price is reached.
+          {anchorPrice > 0
+            ? ` Spot gold is $${anchorPrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per troy ounce.`
+            : ""}
         </Text>
       </ScrollView>
     </View>

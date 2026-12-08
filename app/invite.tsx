@@ -6,8 +6,10 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+import { useModalTop } from "@/hooks/useModalTop";
 import Colors from "@/constants/colors";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
+import { GoldButton } from "@/components/GoldButton";
 import { SpinningCoin } from "@/components/SpinningCoin";
 import { useAuth } from "@/lib/auth";
 import { useReferral, storePendingInvite } from "@/context/ReferralContext";
@@ -40,7 +42,7 @@ function Benefit({ icon, text }: { icon: string; text: string }) {
  * friend's invite; goldtracker://invite?t=TOKEN credits the referrer.
  */
 export default function InviteScreen() {
-  const insets = useSafeAreaInsets();
+  const modalTop = useModalTop(16);
   const params = useLocalSearchParams<{ c?: string; t?: string }>();
   const { isAuthenticated } = useAuth();
   const { redeemInviteCode, claimReferral, referredCount, inviteCode } =
@@ -101,10 +103,7 @@ export default function InviteScreen() {
   };
 
   const primary = (label: string, icon: string, onPress: () => void) => (
-    <AnimatedPressable scaleDown={0.97} style={styles.cta} onPress={onPress}>
-      <Feather name={icon as any} size={16} color={Colors.dark.background} />
-      <Text style={styles.ctaText}>{label}</Text>
-    </AnimatedPressable>
+    <GoldButton icon={icon as any} label={label} style={styles.cta} onPress={onPress} />
   );
 
   const content = (() => {
@@ -234,7 +233,7 @@ export default function InviteScreen() {
   })();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+    <View style={[styles.container, { paddingTop: modalTop }]}>
       <Animated.View
         entering={FadeInDown.duration(400).springify()}
         style={styles.card}
@@ -268,7 +267,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.18)",
+    borderColor: "rgba(233,198,92,0.2)",
   },
   eyebrow: {
     fontSize: 11.5,
@@ -291,7 +290,7 @@ const styles = StyleSheet.create({
   },
   benefits: {
     alignSelf: "stretch",
-    backgroundColor: "rgba(255,215,0,0.05)",
+    backgroundColor: "rgba(233,198,92,0.06)",
     borderRadius: 14,
     padding: 14,
     gap: 12,
@@ -316,20 +315,8 @@ const styles = StyleSheet.create({
     color: Colors.dark.text,
   },
   cta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
     alignSelf: "stretch",
     marginTop: 6,
-    backgroundColor: Colors.dark.gold,
-    borderRadius: 14,
-    paddingVertical: 15,
-  },
-  ctaText: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-    color: Colors.dark.background,
   },
   later: {
     alignSelf: "center",
