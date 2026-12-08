@@ -15,8 +15,8 @@ import sys
 
 TEAM = "P2TSL4VJ5H"
 PROFILES = {
-    "com.mbeidas.goldtracker": "d8bf8019-3253-49ab-a5ad-a6206826569b",
-    "com.mbeidas.goldtracker.widget": "7506be31-7892-4275-a341-89ba8a06237b",
+    "com.mbeidas.goldtracker": "655da0ad-99e3-401a-8024-76dd06fb07ee",
+    "com.mbeidas.goldtracker.widget": "339b5b2f-d799-41e4-b162-b73fbb410c50",
 }
 
 DESIRED = {
