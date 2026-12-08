@@ -24,9 +24,10 @@ struct GoldSnapshot {
   /// existed decode as unlocked until the app next runs.
   var pro: Bool
 
-  static let fallback = GoldSnapshot(
-    price: 3150.4, prevClose: 3118.5, pureGrams: 0, costBasis: 0,
-    holdingsCount: 0, updatedAt: Date(), pro: true
+  /// Nothing known yet: zero prices show as a dash, never as a figure.
+  static let empty = GoldSnapshot(
+    price: 0, prevClose: 0, pureGrams: 0, costBasis: 0,
+    holdingsCount: 0, updatedAt: .distantPast, pro: true
   )
 
   static func load() -> GoldSnapshot {
@@ -41,11 +42,11 @@ struct GoldSnapshot {
     if stored == nil {
       stored = defaults?.dictionary(forKey: "goldWidget")
     }
-    guard let dict = stored else { return .fallback }
+    guard let dict = stored else { return .empty }
     let updated = asDouble(dict["updatedAt"]) ?? Date().timeIntervalSince1970
     return GoldSnapshot(
-      price: asDouble(dict["price"]) ?? fallback.price,
-      prevClose: asDouble(dict["prevClose"]) ?? fallback.prevClose,
+      price: asDouble(dict["price"]) ?? 0,
+      prevClose: asDouble(dict["prevClose"]) ?? 0,
       pureGrams: asDouble(dict["pureGrams"]) ?? 0,
       costBasis: asDouble(dict["costBasis"]) ?? 0,
       holdingsCount: Int(asDouble(dict["holdingsCount"]) ?? 0),
@@ -55,16 +56,19 @@ struct GoldSnapshot {
   }
 }
 
-/// One timeline entry: the stored snapshot plus a freshly fetched spot price.
+/// One timeline entry: the stored snapshot plus freshly fetched prices.
 struct GoldEntry: TimelineEntry {
   let date: Date
   let snapshot: GoldSnapshot
+  /// 0 when no price is known
   let livePrice: Double
+  /// Yesterday's close; 0 when it isn't known, and then no change is shown
+  let prevClose: Double
 
-  var change: Double { livePrice - snapshot.prevClose }
-  var changePct: Double {
-    snapshot.prevClose > 0 ? (change / snapshot.prevClose) * 100 : 0
-  }
+  var hasPrice: Bool { livePrice > 0 }
+  var hasChange: Bool { hasPrice && prevClose > 0 }
+  var change: Double { livePrice - prevClose }
+  var changePct: Double { hasChange ? (change / prevClose) * 100 : 0 }
   var isUp: Bool { change >= 0 }
   var pricePerGram: Double { livePrice / TROY_OUNCE_GRAMS }
   var portfolioValue: Double { snapshot.pureGrams * pricePerGram }
@@ -88,23 +92,57 @@ func fetchSpot() async -> Double? {
   return nil
 }
 
+/// Gold's move since yesterday's close, as a ratio (1.01 = up 1%), from
+/// futures: the only free source of a close. `range=1d` matters, because over
+/// a longer range Yahoo's "previous close" is the one before that whole range.
+func fetchDayRatio() async -> Double? {
+  guard let url = URL(
+    string: "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=1d&interval=5m"
+  ) else { return nil }
+  do {
+    let (data, _) = try await URLSession.shared.data(from: url)
+    let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+    let chart = obj?["chart"] as? [String: Any]
+    let result = (chart?["result"] as? [[String: Any]])?.first
+    let meta = result?["meta"] as? [String: Any]
+    guard let now = asDouble(meta?["regularMarketPrice"]),
+          let close = asDouble(meta?["chartPreviousClose"]),
+          now > 500, close > 500 else { return nil }
+    let ratio = now / close
+    return ratio > 0.8 && ratio < 1.25 ? ratio : nil
+  } catch {}
+  return nil
+}
+
+/// The app's own close while it's fresh, so the two agree; otherwise our own.
+func closeFor(_ snap: GoldSnapshot, live: Double) async -> Double {
+  if snap.prevClose > 0, Date().timeIntervalSince(snap.updatedAt) < 2 * 3600 {
+    return snap.prevClose
+  }
+  guard live > 0, let ratio = await fetchDayRatio() else { return 0 }
+  return live / ratio
+}
+
 /// Timeline provider shared by every widget family. Refreshes every 15 min.
 struct GoldProvider: TimelineProvider {
   func placeholder(in context: Context) -> GoldEntry {
-    let snap = GoldSnapshot.fallback
-    return GoldEntry(date: Date(), snapshot: snap, livePrice: snap.price)
+    GoldEntry(date: Date(), snapshot: .empty, livePrice: 0, prevClose: 0)
+  }
+
+  private func current() async -> GoldEntry {
+    let snap = GoldSnapshot.load()
+    let live = await fetchSpot() ?? snap.price
+    let close = await closeFor(snap, live: live)
+    return GoldEntry(date: Date(), snapshot: snap, livePrice: live, prevClose: close)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (GoldEntry) -> Void) {
-    let snap = GoldSnapshot.load()
-    completion(GoldEntry(date: Date(), snapshot: snap, livePrice: snap.price))
+    Task { completion(await current()) }
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<GoldEntry>) -> Void) {
     Task {
-      let snap = GoldSnapshot.load()
-      let live = await fetchSpot() ?? snap.price
-      let entry = GoldEntry(date: Date(), snapshot: snap, livePrice: live)
+      let entry = await current()
       let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date())!
       completion(Timeline(entries: [entry], policy: .after(next)))
     }
@@ -112,6 +150,10 @@ struct GoldProvider: TimelineProvider {
 }
 
 // MARK: - Formatting helpers
+
+func fmtPrice(_ value: Double, fractionDigits: Int = 2) -> String {
+  value > 0 ? fmtUsd(value, fractionDigits: fractionDigits) : "—"
+}
 
 func fmtUsd(_ value: Double, fractionDigits: Int = 2) -> String {
   let f = NumberFormatter()
@@ -148,9 +190,9 @@ var goldGradient: LinearGradient {
 
 var bgGradient: LinearGradient {
   LinearGradient(
-    colors: [Color(red: 0.09, green: 0.09, blue: 0.11),
-             Color(red: 0.04, green: 0.04, blue: 0.06)],
-    startPoint: .top, endPoint: .bottom
+    colors: [Color(red: 0.23, green: 0.18, blue: 0.07),
+             Color(red: 0.08, green: 0.07, blue: 0.05)],
+    startPoint: .topTrailing, endPoint: .bottomLeading
   )
 }
 
