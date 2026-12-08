@@ -14,8 +14,8 @@ export const WIDGET_KEY = "goldWidget";
 export interface WidgetSnapshot {
   /** Live spot price, USD per troy ounce. Fallback if the widget can't fetch. */
   price: number;
-  /** Session open / previous close, for the day-change figure. */
-  prevClose: number;
+  /** Yesterday's close, for the day-change figure. Null until known. */
+  prevClose: number | null;
   /** Total pure-gold-equivalent grams across the user's holdings. */
   pureGrams: number;
   /** Total amount invested, USD. */
@@ -37,11 +37,11 @@ const storage =
  * (Expo Go, simulator without the extension, etc.).
  */
 export function publishWidgetSnapshot(snapshot: WidgetSnapshot): void {
-  if (!storage) return;
+  if (!storage || snapshot.price <= 0) return; // no real price yet
   try {
     storage.set(WIDGET_KEY, {
       price: round(snapshot.price),
-      prevClose: round(snapshot.prevClose),
+      prevClose: round(snapshot.prevClose ?? 0),
       pureGrams: round(snapshot.pureGrams, 4),
       costBasis: round(snapshot.costBasis),
       holdingsCount: Math.round(snapshot.holdingsCount),

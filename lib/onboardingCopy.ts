@@ -82,9 +82,9 @@ const en: OnboardingCopy = {
     "The live spot price, charts from one day to five years, and the latest gold news — in your currency.",
   tourBody:
     "Live price, charts and news — plus what's new: add gold without signing in, price targets and iPhone Duo support.",
-  marketsTitle: "Every purity, every metal",
+  marketsTitle: "Every karat, per gram",
   marketsBody:
-    "Per-gram prices from 24K down to 10K, plus silver, platinum and palladium. Show it all in any of 45+ currencies.",
+    "Prices from 24K down to 10K, in any of 45+ currencies. Know the number before you walk into the shop.",
   perGram: "per gram",
   scanTitle: "Snap it. We read it.",
   scanBody:
@@ -102,7 +102,7 @@ const en: OnboardingCopy = {
   proTitleHave: "You have Pro",
   proFeatures: [
     "Unlimited holdings",
-    "Alerts at the exact price you choose",
+    "Alerts at the price you choose",
     "Your gold's value over time",
     "Portfolio widget",
   ],
@@ -141,9 +141,9 @@ const tr: OnboardingCopy = {
     "Canlı spot fiyat, bir günden beş yıla grafikler ve en son altın haberleri — kendi para biriminizde.",
   tourBody:
     "Canlı fiyat, grafikler ve haberler — ve yenilikler: giriş yapmadan altın ekleme, hedef fiyatlar ve iPhone Duo desteği.",
-  marketsTitle: "Her ayar, her metal",
+  marketsTitle: "Her ayar, gram fiyatıyla",
   marketsBody:
-    "24 ayardan 10 ayara gram fiyatları, ayrıca gümüş, platin ve paladyum. Hepsini 45'ten fazla para biriminde görün.",
+    "24 ayardan 10 ayara gram fiyatları, 45'ten fazla para biriminde. Kuyumcuya girmeden fiyatı bilin.",
   perGram: "gram başına",
   scanTitle: "Fotoğrafını çekin, biz okuyalım.",
   scanBody:
@@ -200,9 +200,9 @@ const hi: OnboardingCopy = {
     "लाइव स्पॉट कीमत, एक दिन से पाँच साल तक के चार्ट और सोने की ताज़ा ख़बरें — आपकी अपनी मुद्रा में।",
   tourBody:
     "लाइव कीमत, चार्ट और ख़बरें — और नया क्या है: बिना साइन-इन के सोना जोड़ें, तय कीमत पर अलर्ट और iPhone Duo सपोर्ट।",
-  marketsTitle: "हर कैरेट, हर धातु",
+  marketsTitle: "हर कैरेट, प्रति ग्राम",
   marketsBody:
-    "24K से 10K तक प्रति ग्राम कीमतें, साथ में चाँदी, प्लैटिनम और पैलेडियम। सब कुछ 45 से ज़्यादा मुद्राओं में देखें।",
+    "24K से 10K तक की कीमतें, 45 से ज़्यादा मुद्राओं में। दुकान में जाने से पहले कीमत जान लें।",
   perGram: "प्रति ग्राम",
   scanTitle: "फ़ोटो लें, हम पढ़ लेंगे।",
   scanBody:
