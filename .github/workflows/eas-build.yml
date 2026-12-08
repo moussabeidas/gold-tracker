@@ -83,9 +83,16 @@ jobs:
             exit 1
           fi
           P12_PATH=$RUNNER_TEMP/distribution.p12
-          P12_PASSWORD=$(printf '%s\n' "$IOS_SIGNING" | sed -n 1p | tr -d '\r')
+          # The password is always 32 characters, so split by position: this still
+          # works if the line break is lost when the secret is pasted.
+          SIGNING=$(printf '%s' "$IOS_SIGNING" | tr -d '[:space:]')
+          if [ "${#SIGNING}" -ne 4360 ]; then
+            echo "::error::IOS_SIGNING holds ${#SIGNING} characters, not the 4360 of the signing file. Copy and save it again."
+            exit 1
+          fi
+          P12_PASSWORD=${SIGNING:0:32}
           echo "::add-mask::$P12_PASSWORD"
-          printf '%s\n' "$IOS_SIGNING" | sed -n '2,$p' | tr -d '\r\n ' | base64 --decode > "$P12_PATH"
+          printf '%s' "${SIGNING:32}" | base64 --decode > "$P12_PATH"
           security import "$P12_PATH" \
             -k "$KEYCHAIN_PATH" \
             -P "$P12_PASSWORD" \
