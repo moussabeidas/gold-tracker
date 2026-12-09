@@ -80,6 +80,23 @@ h1 span:nth-child(3) b{animation-delay:160ms}
 .hill.back{z-index:3;height:clamp(110px,min(15.5vw,23svh),250px)}
 .hill.mid{z-index:4;height:clamp(84px,min(12vw,17.8svh),190px)}
 .hill.front{z-index:5;height:clamp(58px,min(8vw,11.8svh),124px);bottom:-2px}
+/* The hero's scroll effects. Where the browser supports scroll-driven animations they run on the
+   compositor, locked to the page as it scrolls; elsewhere site.js does the same thing per frame.
+   Progress runs from 0 at the top of the page to 1 once the hero has scrolled away. */
+.sun{will-change:transform}
+.say{will-change:transform,opacity}
+@keyframes sun-set{to{transform:translateY(46%)}}
+@keyframes say-go{0%,7.7%{opacity:1}46.2%,100%{opacity:0}to{transform:translateY(22dvh)}}
+@keyframes hill-back{to{transform:translateY(16dvh)}}
+@keyframes hill-mid{to{transform:translateY(7dvh)}}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+  .hero{view-timeline-name:--hero;view-timeline-axis:block;view-timeline-inset:0px}
+  .sun,.say,.hill.back,.hill.mid{animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;animation-timeline:--hero;animation-range:exit 0% exit 100%}
+  .sun{animation-name:sun-set}
+  .say{animation-name:say-go}
+  .hill.back{animation-name:hill-back}
+  .hill.mid{animation-name:hill-mid}
+}}
 main{position:relative;z-index:7;background:var(--black);margin-top:-2px}
 
 /* story */

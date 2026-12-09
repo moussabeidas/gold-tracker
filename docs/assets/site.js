@@ -141,8 +141,14 @@
   $$('.belt div').forEach((d, i) => { const l = CASH.filter((_, j) => j % 2 === i).map(([s, n]) => `<span><b>${s}</b>${n}</span>`).join(''); d.innerHTML = l + l; });
 
   // ---- coins ----
-  const sun = $('#sun'), hero = $('.hero');
+  const sun = $('#sun'), hero = $('.hero'), nav = $('#nav');
+  let heroH = hero.offsetHeight || 1;
+  new ResizeObserver(() => heroH = hero.offsetHeight || 1).observe(hero);
+  const sinking = () => clamp(scrollY / heroH, 0, 1);                // 0 at the top, 1 once the hero has scrolled away
+  // where the browser can, CSS moves the sun, hills and headline on the compositor, in step with the page (site.css)
+  const GLIDE = !!window.CSS?.supports?.('(animation-timeline: view())');
   const coin = new Coin($('#coin'), { intro: true });
+  coin.follow = () => CALM.matches ? 0 : sinking() * 5;
   const centre = () => { const b = sun.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
   const air = sky($('#sky'), centre);
   $('#coin').addEventListener('flicked', () => $('#hint').classList.add('gone'), { once: true });
@@ -153,11 +159,12 @@
 
   // ---- charts draw themselves as you scroll to them, and again each time you come back ----
   const cw = $('.cw'), ink = $('svg', cw), nib = $('.pen', cw), path = LINE.match(/\d+/g).map(Number);
+  let cwW = cw.clientWidth;
   const trace = p => {
     const x = p * 400; let i = 0; while (i < path.length - 4 && path[i + 2] < x) i += 2;
     const y = path[i + 1] + (path[i + 3] - path[i + 1]) * (x - path[i]) / (path[i + 2] - path[i]);
     wipe(ink, p); cw.classList.toggle('live', p > .01 && p < .985);
-    nib.style.transform = `translate(${(p * cw.clientWidth).toFixed(1)}px,${(y / 150 * cw.clientHeight).toFixed(1)}px)`;
+    nib.style.transform = `translate(${(p * cwW).toFixed(1)}px,${(y / 150 * cw.clientHeight).toFixed(1)}px)`;
   };
   // 0 when a third of it is on screen, 1 once it sits a little above the middle
   const reach = el => h => { const b = el.getBoundingClientRect(), a = h - b.height * .35, z = h * .4 - b.height * .5; return clamp((a - b.top) / (a - z), 0, 1); };
@@ -166,7 +173,7 @@
     { at: reach($('#chart .plot')), show: chart.show },
     { at: reach($('.wid')), show: p => wipe($('.wid svg'), p) },
   ].map(l => ({ ...l, seen: 0, goal: 0, p: 0 }));
-  new ResizeObserver(() => trace(lines[0].p)).observe(cw);      // the phone changes size when Safari's bars slide away
+  new ResizeObserver(() => { cwW = cw.clientWidth; trace(lines[0].p); }).observe(cw);      // the phone changes size when Safari's bars slide away
   let pulse = 0, then = 0, rest = 0;
   const run = () => { if (!pulse) { then = performance.now(); pulse = requestAnimationFrame(trail); } };
   const trail = t => {
@@ -178,32 +185,36 @@
     }
     if (pulse) pulse = requestAnimationFrame(trail);
   };
-  const reachAll = h => {
-    for (const l of lines) { l.seen = l.at(h); l.goal = CALM.matches ? 1 : l.seen && Math.max(l.goal, l.seen); }
+  const reachAll = () => {
+    for (const l of lines) l.goal = CALM.matches ? 1 : l.seen && Math.max(l.goal, l.seen);
     run(); clearTimeout(rest);
     rest = setTimeout(() => { for (const l of lines) if (l.seen > .25) l.goal = 1; run(); }, 450);      // stopped to look: finish the line
   };
 
   // ---- scroll: the coin sets, the hills part, the story turns ----
   const story = $('.story'), steps = $$('.step'), views = $$('.v'), ticks = $$('.ticks button'), hills = $$('.hill'), say = $('.say');
-  let step = -1, queued = false;
+  let step = -1, queued = false, sunk = -1;
   const onScroll = () => {
     queued = false;
-    const y = scrollY, h = innerHeight, k = clamp(y / hero.offsetHeight, 0, 1);
-    $('#nav').classList.toggle('solid', y > h * .62);
-    if (!CALM.matches && k < 1) {
-      sun.style.transform = `translateY(${k * 46}%)`; coin.spinExtra = k * 5; if (air) air.dusk = clamp(k * 1.5 - .25, 0, 1);
+    // read all layout first, then write: a read after a write forces the browser to lay out again mid-frame
+    const y = scrollY, h = innerHeight, k = sinking(), b = story.getBoundingClientRect();
+    for (const l of lines) l.seen = l.at(h);
+    nav.classList.toggle('solid', y > h * .62);
+    if (air) air.dusk = CALM.matches ? 0 : clamp(k * 1.5 - .25, 0, 1);
+    if (!CALM.matches && !GLIDE && k !== sunk) {
+      sunk = k;
+      sun.style.transform = `translateY(${k * 46}%)`;
       [.16, .07, 0].forEach((f, i) => hills[i].style.transform = `translateY(${(k * f * h).toFixed(1)}px)`);
       say.style.transform = `translateY(${(k * h * .22).toFixed(1)}px)`; say.style.opacity = clamp(1.2 - k * 2.6, 0, 1);
     }
-    const b = story.getBoundingClientRect(), n = clamp(Math.floor(-b.top / Math.max(1, b.height - h) * 4), 0, 3);
+    const n = clamp(Math.floor(-b.top / Math.max(1, b.height - h) * 4), 0, 3);
     if (n !== step) {
       if (!n && step > 0) lines[0].p = 0;      // back to the first screen: draw it again
       step = n; story.dataset.step = n;
       for (const set of [steps, views]) set.forEach((el, i) => { el.classList.toggle('on', i === n); el.classList.toggle('past', i < n); });
       ticks.forEach((t, i) => i === n ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
     }
-    reachAll(h);
+    reachAll();
   };
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
   addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);

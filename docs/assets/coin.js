@@ -200,7 +200,8 @@ void main(){
       this.ok = !!ctx; if (!ctx) return;
       Object.assign(this, ctx, { canvas, big, ring, stampFirst });
       this.tint = [1, .79, .33]; this.tintTo = [...this.tint]; this.size = this.sizeTo = 1;
-      this.angle = 0; this.speed = 0; this.mx = this.my = 0; this.spinExtra = 0; this.drag = null;
+      this.angle = 0; this.speed = 0; this.mx = this.my = 0; this.spinExtra = 0; this.spinV = 0; this.follow = null; this.drag = null;
+      this.cw = canvas.clientWidth; new ResizeObserver(() => this.cw = canvas.clientWidth).observe(canvas);   // no layout read per frame
       if (intro && !CALM.matches) { this.angle = -Math.PI * 6; this.speed = 18.6; }
       this.mint();
       document.fonts?.load('400 54px Marcellus').then(() => this.mint()).catch(() => {});
@@ -250,7 +251,7 @@ void main(){
       c.addEventListener('pointerup', drop); c.addEventListener('pointercancel', drop);
     }
     frame(t, dt) {
-      const { gl, canvas: c } = this, dpr = Math.min(devicePixelRatio || 1, 2), px = Math.round(Math.min(1100, c.clientWidth * dpr) * quality);
+      const { gl, canvas: c } = this, dpr = Math.min(devicePixelRatio || 1, 2), px = Math.round(Math.min(1100, this.cw * dpr) * quality);
       if (!px) return;
       if (c.width !== px) { c.width = c.height = px; gl.viewport(0, 0, px, px); }
       if (this.flip !== undefined) {
@@ -261,6 +262,15 @@ void main(){
       } else if (!this.drag) {
         if (Math.abs(this.speed) > 1.7) { this.angle += this.speed * dt; this.speed *= Math.exp(-.9 * dt); }
         else { const rest = Math.round(this.angle / Math.PI) * Math.PI; this.speed += (-24 * (this.angle - rest) - 4.6 * this.speed) * dt; this.angle += this.speed * dt; }
+      }
+      // spin with the page: a critically damped spring chases the scroll position, read here in the
+      // coin's own frame, so wheel steps and uneven scroll events become one smooth glide, never a jump
+      if (this.follow) {
+        const goal = this.follow(), w = 16;
+        for (let left = dt; left > 1e-6; left -= 1 / 240) {
+          const h = Math.min(left, 1 / 240);
+          this.spinV += (w * w * (goal - this.spinExtra) - 2 * w * this.spinV) * h; this.spinExtra += this.spinV * h;
+        }
       }
       const ease = 1 - Math.exp(-5 * dt), calm = CALM.matches;
       this.mx += (mouse.x - this.mx) * ease; this.my += (mouse.y - this.my) * ease;
