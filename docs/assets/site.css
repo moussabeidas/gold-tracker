@@ -211,13 +211,21 @@ html:not(.js) :is(.stand,.ticks,.ranges,.plot,.belt,.sum){display:none}
 .belt span{display:block;padding:10px 15px 11px;line-height:1.3;border-radius:15px;background:#1f1a12;border:1px solid var(--line);font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden}
 .belt b{display:block;font-size:19px;font-weight:500;color:var(--gold)}
 .belt b svg{display:inline-block;height:.78em;width:auto;fill:currentColor;vertical-align:-.04em}
-.shot{position:relative;display:grid;place-items:center start;height:236px;margin:-10px 0 22px}
+.shot{position:relative;display:grid;place-items:center start;height:236px;margin:-10px 0 22px;container-type:inline-size}
 .shot svg{height:100%;margin-left:8px}
 .beam{filter:drop-shadow(0 0 7px #ffe58a);animation:beam 3.6s var(--io) infinite alternate}
 @keyframes beam{to{transform:translateY(150px)}}
-.shot dl{position:absolute;right:0;bottom:14px;margin:0;display:grid;gap:8px}
-.shot dl div{display:flex;gap:10px;align-items:baseline;background:rgb(20 16 9/.94);border:1px solid #4b3d1c;border-radius:12px;padding:7px 13px;font-size:14px;animation:read 7.2s var(--out) infinite both}
-.shot dl div+div{animation-delay:.5s}
+/* what the scan reads off the bar, one line at a time as the beam passes, ending with what it is worth */
+.shot dl{position:absolute;inset:0 0 0 auto;margin:0;display:grid;align-content:center;gap:8px}
+.shot dl div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;background:rgb(20 16 9/.94);border:1px solid #4b3d1c;border-radius:12px;padding:7px 13px;font-size:14px;animation:read 7.2s var(--out) infinite both}
+.shot dl div:nth-child(2){animation-delay:.35s}
+.shot dl div:nth-child(3){animation-delay:.7s}
+.shot dl .worth{animation-delay:1.2s;border-color:rgb(233 198 92/.6);box-shadow:0 0 24px -8px rgb(233 198 92/.5)}
+.worth dd{color:var(--gold);font-variant-numeric:tabular-nums}
+/* the bar shrinks just enough to stay clear of the readings on narrow cards (bar's right edge = 8px + .706 x its height) */
+.shot svg{--chips:140px}
+.shot svg{height:min(100%,max(118px,calc((100cqi - var(--chips) - 18px) * 1.4)))}
+@container (max-width:299px){.shot svg{--chips:118px}.shot dl{gap:6px}.shot dl div{font-size:13px;padding:6px 10px;gap:8px}}
 @keyframes read{0%,22%{opacity:0;transform:translateX(16px) scale(.96)}32%,90%{opacity:1;transform:none}100%{opacity:0}}
 dt{color:var(--soft)}dd{margin:0;font-weight:600}
 .home{display:grid;place-items:center;height:236px;margin:-30px -30px 26px;background:radial-gradient(70% 90% at 20% 10%,#6e4fb8,transparent),radial-gradient(80% 90% at 90% 90%,#d7743b,transparent),#1a1436}

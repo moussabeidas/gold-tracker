@@ -48,6 +48,7 @@
     $$('[data-roll=oz]').forEach(e => roll(e, usd(oz)));
     $$('[data-px=oz]').forEach(e => e.textContent = usd(oz, 0));
     $$('[data-gram]').forEach(e => e.textContent = usd(gram(KARATS.find(k => k[0] == e.dataset.gram)[1])));
+    $$('[data-bar]').forEach(e => e.textContent = usd(gram(999.9) * e.dataset.bar, 0));   // the scanned 100 g bar, 999.9 fine
     let total = 0, paid = 0;
     HOLD.forEach(([, w, , p], i) => {
       total += w * oz; paid += w * p; const up = (oz / p - 1) * 100;
