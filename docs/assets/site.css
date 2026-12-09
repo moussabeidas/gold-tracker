@@ -220,8 +220,8 @@ html:not(.js) :is(.stand,.ticks,.ranges,.plot,.belt,.sum){display:none}
 .shot dl div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;background:rgb(20 16 9/.94);border:1px solid #4b3d1c;border-radius:12px;padding:7px 13px;font-size:14px;animation:read 7.2s var(--out) infinite both}
 .shot dl div:nth-child(2){animation-delay:.35s}
 .shot dl div:nth-child(3){animation-delay:.7s}
-.shot dl .worth{animation-delay:1.2s;border-color:rgb(233 198 92/.6);box-shadow:0 0 24px -8px rgb(233 198 92/.5)}
-.worth dd{color:var(--gold);font-variant-numeric:tabular-nums}
+.shot dl .reading{animation-delay:1.2s;border-color:rgb(233 198 92/.6);box-shadow:0 0 24px -8px rgb(233 198 92/.5)}
+.shot .reading dd{color:var(--gold);font-variant-numeric:tabular-nums}
 /* the bar shrinks just enough to stay clear of the readings on narrow cards (bar's right edge = 8px + .706 x its height) */
 .shot svg{--chips:140px}
 .shot svg{height:min(100%,max(118px,calc((100cqi - var(--chips) - 18px) * 1.4)))}
