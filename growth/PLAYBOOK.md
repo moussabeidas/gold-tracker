@@ -1,0 +1,91 @@
+# Gold Pricer growth playbook
+
+The operating manual for every growth run (the scheduled Monday/Thursday
+sessions and any agent working on growth). **Read this, LEARNINGS.md,
+EXPERIMENTS.md and METRICS.md before doing anything.** This file is meant
+to improve itself: every run ends with a retro that edits it (see "Retro").
+
+## Goal
+
+Grow subscription revenue and installs for Gold Pricer (iOS).
+North star: **paying subscribers** (then monthly proceeds).
+Supporting metrics, in funnel order:
+
+1. App Store downloads per week (App Store Connect via `/v1/admin/apple`)
+2. Installs tracked / weekly active people (`/v1/admin/stats`)
+3. Activation: % of new people who add gold
+4. Paywall views per new person, by `from` source
+5. Paywall → subscribe conversion (incl. trial starts)
+6. Ad cost per install, per keyword (Apple Ads)
+
+Milestones (update as they're hit): first paying subscriber → 10 paying →
+first $100/month proceeds → $1,000/month.
+
+## Data sources
+
+- Dashboard: `curl -s https://gold-tracker-production-1031.up.railway.app/v1/admin/stats`
+- Apple: `curl -s ".../v1/admin/apple?days=14"` (sales by day/country, purchases,
+  proceeds; Apple Ads campaigns + keywords once ADS_* keys are set)
+- The admin token is injected by the network proxy on the **gold-tracker**
+  environment only. A 401 or blocked host means the run is on the wrong
+  environment — say so, don't guess numbers.
+- CI: `gh api repos/moussabeidas/gold-tracker/actions/workflows/eas-build.yml/runs?per_page=5`
+
+## Guardrails (a retro may tighten these, never loosen them)
+
+- Never change prices, ad budgets/bids, or App Store Connect settings, and
+  never submit for App Review. Recommend them to Moussa with exact clicks.
+- One user-facing change per experiment, so results can be attributed.
+- Every app change: bump `app.json` buildNumber; `npx tsc --noEmit` (root
+  and `backend/`); `npx tsx scripts/test-onboarding.ts`; keep hooks before
+  any early return.
+- Ship via PR + squash merge with `gh api`, then **verify the CI run
+  succeeds through "Submit to App Store"**. A merge is not done until CI is
+  green.
+- Paywall copy may only list features that are actually Pro-gated.
+- Other agents (e.g. Moussa's Mac session) also commit to `main`. Always
+  start from latest `origin/main`, read recent commits, and never revert
+  their work; record what you shipped in EXPERIMENTS.md so they can see it.
+
+## The loop (each run)
+
+1. **Orient**: read these four files; `git log --oneline -15 origin/main`.
+2. **Health first**: CI status of the latest build; App Store blockers
+   (agreements, rejected builds). A blocker outranks any experiment —
+   report it at the top.
+3. **Measure**: pull both endpoints; append a row to METRICS.md.
+4. **Evaluate**: for each experiment marked `running`, compare against its
+   success criterion. Only judge after it has been live ≥7 days or has
+   enough data (see LEARNINGS on sample size). Mark kept / reverted /
+   inconclusive with the numbers.
+5. **Decide**: pick the next experiment from the backlog below — the
+   biggest expected effect on the north star at the leakiest funnel step,
+   weighted by how cheap it is to ship. Write hypothesis + success
+   criterion in EXPERIMENTS.md *before* building.
+6. **Ship** it within the guardrails.
+7. **Report** to Moussa: 3 numbers with week-over-week change, what
+   shipped and why, ≤3 click-by-click actions for him.
+8. **Retro** (the self-improvement step): what slowed this run down or
+   nearly went wrong? Add it to LEARNINGS.md, and if a rule or step here
+   would have prevented it, edit this playbook. Keep the playbook short —
+   delete steps that no longer earn their place.
+
+Thursday runs are lighter: health check, early-signal read on the running
+experiment, fix anything broken, prep (not ship) the next experiment —
+unless Monday's run was blocked, in which case do Monday's job.
+
+## Backlog (ranked; re-rank every Monday)
+
+1. Make sure a 7-day free trial is live on Pro Annual (Moussa sets it in
+   App Store Connect; the paywall auto-detects it). Verify via paywall
+   events / purchases.
+2. Record app build on every analytics event (send `appBuild` from the app,
+   store it in `events`) so experiments can be attributed by build.
+3. Paywall: social proof / price anchoring (e.g. show the per-month price
+   of Annual first, savings vs monthly) — A/B only once traffic allows.
+4. Re-engagement: weekly portfolio summary notification for people who
+   added gold ("your gold is up $X this week").
+5. Ads: shift budget toward the lowest cost-per-*activated*-user keyword
+   once ADS_* keys load (recommend; don't change).
+6. App Store page: test new first screenshot (custom product page) for
+   Türkiye.

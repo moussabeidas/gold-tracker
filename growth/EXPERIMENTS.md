@@ -1,0 +1,25 @@
+# Experiments
+
+One entry per user-facing change. Write the hypothesis and success
+criterion **before** building; fill in the result when evaluating.
+Status: `planned` → `running` (live in the App Store) → `kept` /
+`reverted` / `inconclusive`.
+
+| # | Change | Shipped in | Hypothesis | Success criterion | Status | Result |
+|---|---|---|---|---|---|---|
+| 1 | Turkish local pricing (₺79.99 / ₺499.99 / ₺1,299.99) | App Store Connect, Oct 15 | US-level pricing blocks Turkish buyers | ≥1 Turkish purchase within 4 weeks of the app with real Pro features being live | running | Not judgeable until 1.1.0+ was live (Pro features shipped then) |
+| 2 | Real Pro features + honest paywall | 1.0.3 (bundled into 1.1.0, build 56) | Pro was not worth buying | Paywall→purchase > 0 within 4 weeks live | running | Baseline Dec 7: 7 paywall views, 0 purchases |
+| 3 | No sign-in wall on Portfolio | build 55 (in 1.1.0) | Sign-in gate blocks activation | % of new people adding gold doubles vs. pre-1.1.0 | running | Needs anonymous-install data, available from Dec 7 |
+| 4 | Pro offer at end of intro | build 55 (in 1.1.0) | Peak-intent moment lifts paywall views | Paywall views per new person ↑; track `paywall_view` with `from=onboarding` | running | |
+| 5 | Full-feature intro + one-time tour for existing users | build 56 (in 1.1.0) | Users don't know about alerts/widgets/Pro | Notification opt-in and widget installs ↑ among people who finished the tour (`onboarding_done`) | running | |
+| 6 | 1.2.0 new look, price/Pro-offer/Pro-expiry fixes (Mac session) | 1.2.0 (58), 1.2.1 (59) | — | — | running | Logged for context; owned by Moussa's Mac session |
+
+## Notes for evaluators
+
+- Experiments 2–5 shipped together in 1.1.0, so their effects can't be
+  separated. Judge them as one bundle against the pre-1.1.0 baseline, then
+  attribute with the per-source events (`paywall_view.from`,
+  `onboarding_done.mode`, `gold_added`).
+- The App Store release dates of 1.1.0 and 1.2.x are not recorded here
+  yet: the first run with App Store Connect access should fill them in
+  from the sales data (or ask Moussa).
