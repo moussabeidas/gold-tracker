@@ -13,6 +13,7 @@ Status: `planned` → `running` (live in the App Store) → `kept` /
 | 4 | Pro offer at end of intro | build 55 (in 1.1.0) | Peak-intent moment lifts paywall views | Paywall views per new person ↑; track `paywall_view` with `from=onboarding` | running | |
 | 5 | Full-feature intro + one-time tour for existing users | build 56 (in 1.1.0) | Users don't know about alerts/widgets/Pro | Notification opt-in and widget installs ↑ among people who finished the tour (`onboarding_done`) | running | |
 | 6 | 1.2.0 new look, price/Pro-offer/Pro-expiry fixes (Mac session) | 1.2.0 (58), 1.2.1 (59) | — | — | running | Logged for context; owned by Moussa's Mac session |
+| 7 | 7-day free trial on Pro Annual (all 175 countries, Dec 17 2026 → Feb 28 2030) | App Store Connect, Dec 17 2026 (no app build; paywall auto-detects it) | A free trial removes the risk of paying up front | Trial starts > 0 within 2 weeks; ≥1 trial converts to paid after its 7 days | running | Starts Dec 17. Check `subscribe_success` events and App Store purchases from Dec 24 on. |
 
 ## Notes for evaluators
 

@@ -76,9 +76,8 @@ unless Monday's run was blocked, in which case do Monday's job.
 
 ## Backlog (ranked; re-rank every Monday)
 
-1. Make sure a 7-day free trial is live on Pro Annual (Moussa sets it in
-   App Store Connect; the paywall auto-detects it). Verify via paywall
-   events / purchases.
+1. ~~Free trial on Pro Annual~~ — live since Dec 17 2026 (experiment 7).
+   Remind Moussa to renew the offer a month before it ends on Feb 28 2030.
 2. Record app build on every analytics event (send `appBuild` from the app,
    store it in `events`) so experiments can be attributed by build.
 3. Paywall: social proof / price anchoring (e.g. show the per-month price
