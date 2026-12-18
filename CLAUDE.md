@@ -15,7 +15,8 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - `GET /v1/admin/users?q=&limit=`: users with plan and country. It includes emails: never print them.
 - `POST /v1/admin/chat` takes `{"message": "..."}` (a database copilot with `query_database` and `set_user_plan` tools).
   - Never call or ask for `set_user_plan` in read-only checks.
-  - Since 2026-12-18 it returns 503: "Set the ANTHROPIC_API_KEY environment variable to enable the copilot." Open until the owner sets the key on Railway.
+  - Works since 2026-12-18 (the owner added the key on Railway). Each call uses a few cents of API credit, so use it only for questions `/v1/admin/stats` cannot answer.
+  - Cloud run logs cut long printed output, so ask for plain lines and print the reply in pieces of 300 characters or less.
 - Admin auth is added by the network proxy (gold-tracker cloud environment only). Never print, look for or store the token.
 - Some environments cannot reach goldpricer.app or the App Store.
 
@@ -30,10 +31,12 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Server: users 82, installs 53 (38 anonymous), events 4622, proUsers 0, referrals 0. DAU 19, WAU 57, MAU 71. Funnel (30 days): appOpen 63, goldAdded 1, paywallView 26, subscribed 1. Top countries: TR 37, IN 13, AE 12, US 12, DE 4. subEvents empty.
 - App Store Connect, 30 days to Dec 16: first-time downloads by source: App Store Search 20, web referrer 10, app referrer 9 (ChatGPT 7), App Store Browse 1.
 - One sale so far: Pro Lifetime, UAE, Dec 12. Paid about $82; proceeds AED 199.99 (about $54), as also shown by `/v1/admin/apple?days=30`. It came through App Store Search.
+- The buyer's path in the app: signed in with Apple on Nov 20, set AED and added two gold bars that day (22.5 g, about $2,780), then saw the Pro offer 3 times without buying. They came back from Dec 8. On Dec 12 at 07:46 UTC they opened the app, tapped the locked portfolio-history chart, and bought Lifetime 12 seconds after the offer appeared. That was 22 days after their first visit.
+- Pro offer views, 30 days, by where they opened: onboarding 15, direct 7, unknown 5, widget 4, history 3, targets 1.
 
 ## Open issues
 1. proUsers 0 is expected. The app keeps Pro on the phone only: `applyPlan` in `context/SubscriptionContext.tsx` writes local storage and never the server. Separately, `users.plan` only changes through the admin `set_user_plan`. So the Dec 12 buyer has Pro on their phone but not on the server. The server can only learn of purchases from App Store Server Notifications. Their production URL was empty until 2026-12-18 and is now set. Check that `subscription_events` gets rows after the next purchase or refund. Whether Apple sends one for a Lifetime (one-time) purchase is unverified.
-2. The copilot is down (no ANTHROPIC_API_KEY on Railway), so per-person timelines can't be pulled. The owner sets keys; sessions never handle them.
+2. Which Pro offer sells (only 1 sale, so unproven): in 30 days the offer shown during onboarding had 15 views and 0 sales; the one behind the locked portfolio-history chart had 3 views and 1 sale.
 3. Activation: 1 of 63 people added gold. In the 1.2.0 code (`app/welcome.tsx`) new users see six welcome pages and the add-gold step only on the last, next to the Pro pitch (not yet re-checked against current main).
 4. Social attribution: TikTok and Instagram posts have no clickable links, so their viewers show up as App Store Search.
 5. Remaining tracking gaps: see the plan below.
@@ -63,6 +66,6 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 
 ## Session log (newest first; one line per session)
 - 2026-12-18 (cloud session): attached the repo with push access; found CLAUDE.md already on main, so dropped a duplicate branch. No app or backend code changed.
-- 2026-12-18 (Mac session): found the buyer's source in App Store Connect (App Store Search, UAE, Pro Lifetime); set the App Store Server Notifications URL; tagged the website's and the Instagram bio's App Store links; traced proUsers 0 to the app keeping Pro on the phone; added this file to the repo (merged with the growth loop's copy, committed a minute earlier); queued the in-app "Where did you hear about us?" for the growth runs.
+- 2026-12-18 (Mac session): found the buyer's source in App Store Connect (App Store Search, UAE, Pro Lifetime); set the App Store Server Notifications URL; tagged the website's and the Instagram bio's App Store links; traced proUsers 0 to the app keeping Pro on the phone; added this file to the repo (merged with the growth loop's copy, committed a minute earlier); queued the in-app "Where did you hear about us?" for the growth runs; after the owner added the AI key, pulled the buyer's in-app path (Snapshot).
 - 2026-12-18: daily growth loop (marketing, no app code). Apple: 4 downloads on 16 Dec, ~2.7/day 7-day average, 1 purchase in 30 days. App Store search: #22 for 'gold price' (US), out of TR top 50. Growth files live outside the repo (growth/loop). Queued a James Webb history film for 25 Dec on TikTok and Instagram.
 - 2026-12-18: scheduled read-only buyer-path check. The copilot returned 503, so it fell back to /v1/admin/stats. No app code was available in that session. Buyer timeline: not available.
