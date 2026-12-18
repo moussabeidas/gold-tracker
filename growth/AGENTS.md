@@ -56,6 +56,37 @@ Show Moussa each screen before saving; never change anything not listed.
      CI green). When live: mark it done here, set experiment 8 to running,
      and mark the tracking-plan line in `CLAUDE.md` done.
 
+2. **A locked preview of the user's own gold history** (Moussa approved, Dec 18
+   2026; experiment 9). Can ship in the same release as item 1.
+   - Why: the only buyer so far added 22.5 g on day one and bought Lifetime 12
+     seconds after tapping the locked "Your gold over time" card (paywall
+     `from: history`). In the 30 days to Dec 18 the onboarding offer had 15
+     views and 0 sales; the history one had 3 views and 1 sale. Today free
+     users only ever see a made-up example line on that card (`EXAMPLE` in
+     `components/PortfolioHistoryCard.tsx`).
+   - Card: for free users who have gold, fetch the gold series as Pro does
+     and draw their own line (worth against what they paid, `buildPoints`).
+     Keep it plainly locked: the shape shows, the numbers don't (blur or dim
+     the chart; `expo-blur` is already installed). Keep the PRO badge. Use a
+     "?" in the bubble, not a gain figure. Use a subtitle like "Your gold since
+     {month}. See if it's up or down with Pro." Drop the "Example" label when
+     the line is real. Tapping opens the paywall `from: history`, as now. Fall
+     back to the example line when the series fails or there are fewer than 2
+     points (for example, gold dated today).
+   - Right after the first gold: keep the one-time offer in
+     `app/add-purchase.tsx` (`from: first_gold`), but lead with history.
+     Change the `first_gold` headline in `components/PaywallScreen.tsx` to
+     something like "How has your gold done since you bought it?" / "Pro shows
+     what it's worth against what you paid, every day since." Before the
+     offer opens, make sure the card is on screen.
+   - Data: add `preview: "own" | "example"` to that card's `pro_gate_tap`.
+     Add `from` (the paywall source) to `subscribe_success`, so each sale is
+     credited to the offer that made it. No personal data.
+   - Copy: handle the card's and paywall's text the way they're handled today.
+   - Within the PLAYBOOK guardrails (build number, tsc, tests, PR, CI green).
+     When live: mark it done here, set experiment 9 to running, and note it in
+     `CLAUDE.md`.
+
 ## Done
 
 - 2026-12-18 · Moussa · Apple Ads API task (old task 4) dropped: no paid ads. Campaigns TR and IN stay paused.
