@@ -1,8 +1,10 @@
 # Gold Pricer growth playbook
 
 The operating manual for every growth run (the scheduled Monday/Thursday
-sessions and any agent working on growth). **Read this, LEARNINGS.md,
-EXPERIMENTS.md and METRICS.md before doing anything.** This file is meant
+sessions and any agent working on growth). **Read this, AGENTS.md,
+LEARNINGS.md, EXPERIMENTS.md and METRICS.md before doing anything.**
+AGENTS.md says which session can do what; queue work you can't do there
+instead of asking Moussa to relay it. This file is meant
 to improve itself: every run ends with a retro that edits it (see "Retro").
 
 ## Goal
