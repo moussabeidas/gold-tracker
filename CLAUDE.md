@@ -42,7 +42,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - DONE 2026-12-18: App Store Server Notifications production URL = `<backend>/v1/appstore/notifications` (no sandbox URL).
 - DONE 2026-12-18: campaign-tagged App Store links. Website buttons use `ct=web_<source>` (source from `?ref=`, else the referrer, in `docs/assets/site.js`); the invite page uses `ct=invite`; the Instagram bio uses goldpricer.app/?ref=ig and `ct=ig_bio`. Format: `https://apps.apple.com/app/apple-store/id6787368502?pt=117913399&ct=<place>&mt=8`. Results show in App Store Connect > Analytics > Sources and Campaigns, after 5+ downloads per source.
 - DONE (found in code 2026-12-18): identity. The app sends device_id with every event batch, signed in or not (`lib/analytics.ts`), and the backend links the device to user_id at sign-in (`touchDevice`).
-- Acquisition in the app: a one-tap "Where did you hear about us?" answer, stored on the device and sent with subscribe_success. Also session_id, app version, OS and locale.
+- QUEUED 2026-12-18 for the growth runs (growth/AGENTS.md, experiment 8; owner approved). Acquisition in the app: a one-tap "Where did you hear about us?" answer, stored on the device and sent with subscribe_success. Also session_id, app version, OS and locale.
 - Purchase chain with one shared `transaction_id`, `device_id`, `user_id`: purchase_start, purchase_cancel, purchase_fail (with error code), purchase_verified_client, server_verify_ok / server_verify_fail, plan_set. Tell the server the plan for anonymous devices too.
 - Paywall: paywall_view with from, plan shown, price, variant; plus paywall_dismiss and plan_selected.
 - Screens and actions: screen_view per screen, plus key action events.
@@ -63,6 +63,6 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 
 ## Session log (newest first; one line per session)
 - 2026-12-18 (cloud session): attached the repo with push access; found CLAUDE.md already on main, so dropped a duplicate branch. No app or backend code changed.
-- 2026-12-18 (Mac session): found the buyer's source in App Store Connect (App Store Search, UAE, Pro Lifetime); set the App Store Server Notifications URL; tagged the website's and the Instagram bio's App Store links; traced proUsers 0 to the app keeping Pro on the phone; added this file to the repo (merged with the growth loop's copy, committed a minute earlier).
+- 2026-12-18 (Mac session): found the buyer's source in App Store Connect (App Store Search, UAE, Pro Lifetime); set the App Store Server Notifications URL; tagged the website's and the Instagram bio's App Store links; traced proUsers 0 to the app keeping Pro on the phone; added this file to the repo (merged with the growth loop's copy, committed a minute earlier); queued the in-app "Where did you hear about us?" for the growth runs.
 - 2026-12-18: daily growth loop (marketing, no app code). Apple: 4 downloads on 16 Dec, ~2.7/day 7-day average, 1 purchase in 30 days. App Store search: #22 for 'gold price' (US), out of TR top 50. Growth files live outside the repo (growth/loop). Queued a James Webb history film for 25 Dec on TikTok and Instagram.
 - 2026-12-18: scheduled read-only buyer-path check. The copilot returned 503, so it fell back to /v1/admin/stats. No app code was available in that session. Buyer timeline: not available.
