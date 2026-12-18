@@ -32,6 +32,21 @@ first $100/month proceeds → $1,000/month.
   environment only. A 401 or blocked host means the run is on the wrong
   environment — say so, don't guess numbers.
 - CI: `gh api repos/moussabeidas/gold-tracker/actions/workflows/eas-build.yml/runs?per_page=5`
+- Where downloads and buyers come from: App Store Connect > Analytics >
+  Acquisition > Sources and Campaigns (Mac session only; it needs the
+  browser). First read, 30 days to Dec 16: first-time downloads from App
+  Store Search 20, websites 10, other apps 9 (ChatGPT 7), Browse 1; the one
+  sale (Pro Lifetime, UAE, Dec 12) came through App Store Search.
+- **Tag every link we place** (since Dec 18): links to the site end with
+  `?ref=<place>` (e.g. `goldpricer.app/?ref=ig`); the site then tags its
+  App Store buttons `ct=web_<place>`. Direct App Store links use a campaign
+  link: `https://apps.apple.com/app/apple-store/id6787368502?pt=117913399&ct=<place>&mt=8`.
+  Apple shows a source only after 5+ downloads from it.
+- Known gaps (Dec 18): App Store Server Notifications have no URL set in App
+  Store Connect, so `subscription_events` is empty and the server shows 0 Pro
+  users; the admin copilot (`/v1/admin/chat`) is off because Railway has no
+  ANTHROPIC_API_KEY. Social viewers show up as App Store Search until the app
+  asks where people heard about it.
 
 ## Guardrails (a retro may tighten these, never loosen them)
 
