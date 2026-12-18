@@ -34,6 +34,14 @@ import {
 type Mode = "intro" | "tour";
 const PAGE_COUNT = 6;
 const LAST = PAGE_COUNT - 1;
+// Index of the portfolio / photo-scan page in `pages` below.
+const SCAN_PAGE = 2;
+// Most new users skip after a page or two, so the intro shows the portfolio
+// page second, with adding gold as its main button. The tour keeps its order.
+const PAGE_ORDER: Record<Mode, number[]> = {
+  intro: [0, SCAN_PAGE, 1, 3, 4, 5],
+  tour: [0, 1, 2, 3, 4, 5],
+};
 const PURITIES: [string, number][] = [
   ["24K", 24],
   ["22K", 22],
@@ -53,7 +61,8 @@ function Point({ icon, text }: { icon: string; text: string }) {
 
 /**
  * Six short pages covering every feature, in two modes:
- * - "intro" for new installs: offers alert setup and ends with the Pro offer.
+ * - "intro" for new installs: puts the portfolio page second with "Add my
+ *   first gold" as its main button, offers alert setup, ends with the Pro offer.
  * - "tour" for people updating, and for replays from Profile: informational
  *   only — no setup prompts, and no Pro offer unless they tap for it.
  * Finishing or skipping either marks both done (lib/onboarding).
@@ -83,7 +92,7 @@ export default function WelcomeScreen() {
 
   const goTo = (next: number) => {
     Haptics.selectionAsync();
-    track("onboarding_step", { step: next, mode });
+    track("onboarding_step", { step: next, page: PAGE_ORDER[mode][next], mode });
     setStep(next);
   };
 
@@ -95,7 +104,12 @@ export default function WelcomeScreen() {
     const next = (fn: () => void) => setTimeout(fn, 400);
     if (action === "add_gold") {
       // The Pro offer follows their first saved gold (see add-purchase).
-      next(() => router.push("/add-purchase"));
+      next(() =>
+        router.push({
+          pathname: "/add-purchase",
+          params: { from: PAGE_ORDER[mode][step] === SCAN_PAGE ? "onboarding_scan" : "onboarding_end" },
+        })
+      );
     } else if (action === "alert_settings") {
       next(() => router.push("/alerts-settings"));
     } else if (shouldOfferPro(mode, action, isPro)) {
@@ -267,11 +281,18 @@ export default function WelcomeScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {pages[step]}
+        {pages[PAGE_ORDER[mode][step]]}
       </Animated.ScrollView>
 
       <View style={styles.footer}>
-        {step < LAST ? (
+        {mode === "intro" && PAGE_ORDER.intro[step] === SCAN_PAGE ? (
+          <>
+            <GoldButton icon="plus" label={t.addFirstGold} onPress={() => finish("add_gold")} />
+            <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => goTo(step + 1)}>
+              <Text style={styles.laterText}>{t.continue}</Text>
+            </AnimatedPressable>
+          </>
+        ) : step < LAST ? (
           <>
             <GoldButton label={t.continue} onPress={() => goTo(step + 1)} />
             <AnimatedPressable scaleDown={0.97} style={styles.later} onPress={() => finish("skip")}>

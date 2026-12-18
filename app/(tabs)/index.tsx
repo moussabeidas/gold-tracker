@@ -25,6 +25,10 @@ import { useGoldNews } from "@/hooks/useGoldNews";
 import { ShareGoldButton } from "@/components/ShareGoldButton";
 import { Glow, GoldDust } from "@/components/GoldLight";
 import { useGoldPrice } from "@/context/GoldPriceContext";
+import { usePortfolio } from "@/context/PortfolioContext";
+import { GoldButton } from "@/components/GoldButton";
+import { ONBOARDING_COPY, deviceLang } from "@/lib/onboardingCopy";
+import { router } from "expo-router";
 
 const PERIOD: Record<TimeRange, string> = {
   "1D": "today",
@@ -79,6 +83,10 @@ export default function GoldScreen() {
   const { fmt } = useCurrency();
   const { articles } = useGoldNews();
   const { width } = useWindowDimensions();
+  // Until someone saves gold, Home offers it: most skip the intro early.
+  const { purchases, isLoading: portfolioLoading } = usePortfolio();
+  const showAddCard = !portfolioLoading && purchases.length === 0;
+  const copy = ONBOARDING_COPY[deviceLang()];
 
   const handleScrub = useCallback(
     (price: number | null, index: number | null) => {
@@ -206,6 +214,21 @@ export default function GoldScreen() {
       <View style={styles.divider} />
       </FocusReveal>
 
+      {showAddCard && (
+        <FocusReveal delay={40} style={styles.addCard}>
+          <Text style={styles.addTitle}>{copy.homeAddTitle}</Text>
+          <Text style={styles.addBody}>{copy.homeAddBody}</Text>
+          <GoldButton
+            icon="plus"
+            label={copy.addFirstGold}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              router.push({ pathname: "/add-purchase", params: { from: "home_card" } });
+            }}
+          />
+        </FocusReveal>
+      )}
+
       <View style={styles.statsSection}>
         {(range === "1Y" ? stats.slice(0, 2) : stats).map((row, i) => (
           <FocusReveal key={i} delay={70 + i * 60} style={styles.statsRow}>
@@ -283,6 +306,28 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: Colors.dark.border,
     marginHorizontal: 0,
+  },
+  addCard: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 18,
+    gap: 10,
+    backgroundColor: Colors.dark.surfaceElevated,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "rgba(233,198,92,0.28)",
+  },
+  addTitle: {
+    fontSize: 22,
+    fontFamily: DISPLAY_FONT,
+    color: Colors.dark.text,
+  },
+  addBody: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    fontFamily: "Inter_400Regular",
+    color: Colors.dark.textSecondary,
+    marginBottom: 4,
   },
   statsSection: {
     padding: 16,
