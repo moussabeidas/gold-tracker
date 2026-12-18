@@ -60,6 +60,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Marketing numbers (TikTok @goldpricer, Instagram @goldpricerapp, App Store search) are kept by the daily growth loop, outside this repo.
 
 ## Conventions
+- Ship fast (owner, 2026-12-18): when the data or a bug shows a clear need to change something, make the change and push it now. Don't wait for the weekly or Monday run. The guardrails in growth/PLAYBOOK.md still apply, and App Review still needs the owner's OK.
 - Event names: snake_case. Props: snake_case JSON. Timestamps: UTC.
 - Do not open a PR unless the user asks.
 - Read-only checks must stay read-only.
