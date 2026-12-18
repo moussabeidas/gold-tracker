@@ -76,6 +76,15 @@ first $100/month proceeds → $1,000/month.
   start from latest `origin/main`, read recent commits, and never revert
   their work; record what you shipped in EXPERIMENTS.md so they can see it.
 
+## Cadence (Moussa, Dec 18 2026)
+
+Iterations and fixes ship quickly. When the numbers or a bug show a clear
+need to change something, make the change and ship it in this run, or start
+a one-off run. Don't park it for the next Monday. "Clear" means evidence or a
+real bug, not a hunch. Everything above still applies: checks, PR, CI green,
+one user-facing change per experiment. App Review stays with Moussa (through the
+Mac session), after a quick OK.
+
 ## The loop (each run)
 
 1. **Orient**: read these four files; `git log --oneline -15 origin/main`.
