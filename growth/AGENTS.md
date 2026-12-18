@@ -26,11 +26,10 @@ and who did it; move finished items to "Done".
 
 ### For the Mac session (needs browser + Moussa's logins)
 
-1. App Store Connect → Gold Pricer → Subscriptions → Gold Pricer Pro → **Pro Annual** → Subscription Prices: confirm Türkiye is **₺499.99**. If not: Plan Subscription Price Change → None → tick only Türkiye → ₺499.99 → earliest date.
-2. In-App Purchases → **Pro Lifetime** → Price Schedule: confirm Türkiye is **₺1,299.99**; if not, add a custom Türkiye price from today.
-3. app-ads.apple.com → **TR - Gold Keywords** → Keywords: set Max CPT Bid of `altın fiyatı` and `altin fiyatlari` to **$1.20**.
 4. Apple Ads → Account Settings → API: create an API user; add `ADS_CLIENT_ID`, `ADS_TEAM_ID`, `ADS_KEY_ID`, `ADS_PRIVATE_KEY`, `ADS_ORG_ID` as Railway variables on the gold-tracker service.
+   - 2026-12-18 status: no API user yet. Account Settings → User Management lists only Moussa (Account Admin); the API tab shows no access. Next: Moussa picks a second Apple Account to invite with an API role (Add Users sends an email invite), that account uploads a public key to get the client, team and key IDs, and Moussa pastes the private key into Railway himself (sessions never type keys into sites). `ADS_ORG_ID` is the account ID shown in the Apple Ads account menu.
 5. claude.ai Routines: delete "Weekly iPhone Duo readiness check" (already disabled).
+   - 2026-12-18 status: still disabled (last ran 14 Dec). Sessions can't delete routines; Moussa deletes it at claude.ai/code/routines.
 
 Show Moussa each screen before saving; never change anything not listed.
 
@@ -40,4 +39,7 @@ Show Moussa each screen before saving; never change anything not listed.
 
 ## Done
 
+- 2026-12-18 · Mac session · Pro Annual, Türkiye: already ₺499.99; no change.
+- 2026-12-18 · Mac session, approved by Moussa · Pro Lifetime, Türkiye: ₺4,999.99 → ₺1,299.99, set by hand from 18 Dec; the other 174 countries unchanged.
+- 2026-12-18 · Mac session · TR - Gold Keywords: `altın fiyatı` and `altin fiyatlari` were already at $1.20; no change. Both campaigns (TR and IN) are paused.
 - 2026-12-17 · Moussa · 7-day free trial on Pro Annual (experiment 7).
