@@ -375,6 +375,9 @@ export default function AddPurchaseScreen() {
       const shown = await AsyncStorage.getItem(FIRST_GOLD_OFFER_KEY).catch(() => "1");
       if (!shown) {
         await AsyncStorage.setItem(FIRST_GOLD_OFFER_KEY, "1").catch(() => {});
+        // The offer leads with history, so put their (locked) history card
+        // on screen behind it first: it sits near the top of Portfolio.
+        router.navigate("/(tabs)/portfolio");
         setTimeout(() => {
           router.push({ pathname: "/paywall", params: { from: "first_gold" } });
         }, 2500);

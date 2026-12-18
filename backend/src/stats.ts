@@ -105,6 +105,40 @@ export function computeStats() {
     )
     .all(now - 30 * DAY) as { notification_type: string | null; n: number }[];
 
+  // Experiment 8: "Where did you hear about Gold Pricer?" Each person's
+  // latest answer in the last 30 days, and per source how many of them
+  // added gold, saw the paywall and bought (30 days).
+  const did = (name: string) =>
+    `COALESCE(SUM(EXISTS(SELECT 1 FROM events e WHERE COALESCE(e.user_id, e.device_id) = a.actor
+       AND e.name = '${name}' AND e.created_at > @since)), 0)`;
+  const acquisitionBySource = db
+    .prepare(
+      `WITH a AS (
+         SELECT actor, source FROM (
+           SELECT ${ACTOR} AS actor, json_extract(props, '$.source') AS source,
+                  ROW_NUMBER() OVER (PARTITION BY ${ACTOR} ORDER BY created_at DESC) AS rn
+           FROM events
+           WHERE name = 'acquisition_source' AND created_at > @since AND ${ACTOR} IS NOT NULL
+         ) WHERE rn = 1
+       )
+       SELECT source, COUNT(*) AS people,
+              ${did("gold_added")} AS goldAdded,
+              ${did("paywall_view")} AS paywallView,
+              ${did("subscribe_success")} AS subscribed
+       FROM a GROUP BY source ORDER BY people DESC`
+    )
+    .all({ since: now - 30 * DAY }) as {
+    source: string | null;
+    people: number;
+    goldAdded: number;
+    paywallView: number;
+    subscribed: number;
+  }[];
+  const acquisition = {
+    answered: acquisitionBySource.reduce((sum, r) => sum + r.people, 0),
+    bySource: acquisitionBySource,
+  };
+
   // Aggregate portfolio held across the user base — each user's latest
   // portfolio_snapshot event carries {holdings, grams, invested_usd}.
   const portfolio = db
@@ -231,6 +265,7 @@ export function computeStats() {
     active,
     signupsByDay,
     funnel,
+    acquisition,
     countries,
     topEvents,
     topReferrers,

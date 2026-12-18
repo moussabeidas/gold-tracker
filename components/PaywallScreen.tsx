@@ -19,6 +19,7 @@ import Colors, { DISPLAY_FONT, GOLD_FILL } from "@/constants/colors";
 import { useSubscription, type PlanId } from "@/context/SubscriptionContext";
 import { useModalTop } from "@/hooks/useModalTop";
 import { track } from "@/lib/analytics";
+import { acqProps, notePaywallFrom } from "@/lib/acquisition";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { GoldButton } from "@/components/GoldButton";
 import { Glow, GoldDust } from "@/components/GoldLight";
@@ -63,8 +64,8 @@ const HEADLINES: Record<string, { title: string; subtitle: string }> = {
     subtitle: "Price targets, your gold's value over time and a portfolio widget.",
   },
   first_gold: {
-    title: "Your gold is being tracked",
-    subtitle: "Pro adds price-target alerts, history and your portfolio widget.",
+    title: "How has your gold done since you bought it?",
+    subtitle: "Pro shows what it's worth against what you paid, every day since.",
   },
 };
 const DEFAULT_HEADLINE = {
@@ -86,7 +87,8 @@ export function PaywallScreen() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    track("paywall_view", { from: source });
+    notePaywallFrom(source);
+    track("paywall_view", { from: source, ...acqProps() });
     // Products may have failed to load at launch — retry as the paywall
     // opens so prices and purchasing are ready by the time the user taps.
     if (!storeReady) refreshProducts();

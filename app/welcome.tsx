@@ -20,6 +20,7 @@ import {
   requestAlertPermission,
 } from "@/lib/alerts";
 import { track } from "@/lib/analytics";
+import { ACQ_SOURCES, loadAcqSource, saveAcqSource, type AcqSource } from "@/lib/acquisition";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { shouldOfferPro, type OnboardingExit as Exit } from "@/lib/onboardingDecision";
 import { ONBOARDING_COPY, deviceLang } from "@/lib/onboardingCopy";
@@ -69,9 +70,11 @@ export default function WelcomeScreen() {
   const { isPro } = useSubscription();
   const [step, setStep] = useState(0);
   const [alertsOn, setAlertsOn] = useState(false);
+  const [heard, setHeard] = useState<AcqSource | null>(null);
 
   useEffect(() => {
     track("onboarding_start", { mode, replay });
+    if (mode === "intro") loadAcqSource().then(setHeard).catch(() => {});
     loadAlertPrefs()
       .then((p) => setAlertsOn(p.bigMoves || p.dailyBrief || p.enabled))
       .catch(() => {});
@@ -98,6 +101,13 @@ export default function WelcomeScreen() {
     } else if (shouldOfferPro(mode, action, isPro)) {
       next(() => router.push({ pathname: "/paywall", params: { from: "onboarding" } }));
     }
+  };
+
+  const answerHeard = (source: AcqSource) => {
+    if (source === heard) return;
+    Haptics.selectionAsync();
+    setHeard(source);
+    saveAcqSource(source);
   };
 
   const enableAlerts = async () => {
@@ -135,6 +145,27 @@ export default function WelcomeScreen() {
       ) : null}
       <DemoSpark />
       <Text style={styles.body}>{mode === "intro" ? t.welcomeBody : t.tourBody}</Text>
+      {mode === "intro" && (
+        <View style={styles.hear}>
+          <Text style={styles.hearQuestion}>{heard ? t.hearThanks : t.hearQuestion}</Text>
+          <View style={styles.hearChips}>
+            {ACQ_SOURCES.map((source) => (
+              <AnimatedPressable
+                key={source}
+                scaleDown={0.95}
+                style={[styles.hearChip, heard === source && styles.hearChipOn]}
+                onPress={() => answerHeard(source)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: heard === source }}
+              >
+                <Text style={[styles.hearChipText, heard === source && styles.hearChipTextOn]}>
+                  {t.hearChips[source]}
+                </Text>
+              </AnimatedPressable>
+            ))}
+          </View>
+        </View>
+      )}
     </>,
     // 2 — purities, metals, currencies
     <>
@@ -469,6 +500,45 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     color: Colors.dark.textTertiary,
     textAlign: "center",
+  },
+  hear: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 4,
+  },
+  hearQuestion: {
+    fontSize: 13.5,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.dark.textSecondary,
+    textAlign: "center",
+  },
+  hearChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+  },
+  hearChip: {
+    borderRadius: 999,
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    backgroundColor: Colors.dark.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.dark.border,
+  },
+  hearChipOn: {
+    backgroundColor: Colors.dark.goldFaint,
+    borderColor: Colors.dark.gold,
+  },
+  hearChipText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: Colors.dark.text,
+  },
+  hearChipTextOn: {
+    color: Colors.dark.gold,
+    fontFamily: "Inter_600SemiBold",
   },
   later: {
     alignSelf: "center",

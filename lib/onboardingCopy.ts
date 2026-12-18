@@ -2,6 +2,8 @@
 // its App Store listings). Chosen from the phone's language; English is
 // the fallback.
 
+import type { AcqSource } from "@/lib/acquisition";
+
 export type Lang = "en" | "tr" | "hi";
 
 export function deviceLang(): Lang {
@@ -25,6 +27,10 @@ export interface OnboardingCopy {
   perOzNow: (price: string) => string;
   welcomeBody: string;
   tourBody: string;
+  // page 1, intro only — "Where did you hear about us?" (experiment 8)
+  hearQuestion: string;
+  hearChips: Record<AcqSource, string>;
+  hearThanks: string;
   // page 2 — purities, metals, currencies
   marketsTitle: string;
   marketsBody: string;
@@ -82,6 +88,16 @@ const en: OnboardingCopy = {
     "The live spot price, charts from one day to five years, and the latest gold news — in your currency.",
   tourBody:
     "Live price, charts and news — plus what's new: add gold without signing in, price targets and iPhone Duo support.",
+  hearQuestion: "Where did you hear about Gold Pricer?",
+  hearChips: {
+    tiktok: "TikTok",
+    instagram: "Instagram",
+    app_store_search: "App Store search",
+    ai_chat: "ChatGPT or another AI",
+    friend: "A friend",
+    other: "Other",
+  },
+  hearThanks: "Thanks!",
   marketsTitle: "Every karat, per gram",
   marketsBody:
     "Prices from 24K down to 10K, in any of 45+ currencies. Know the number before you walk into the shop.",
@@ -141,6 +157,16 @@ const tr: OnboardingCopy = {
     "Canlı spot fiyat, bir günden beş yıla grafikler ve en son altın haberleri — kendi para biriminizde.",
   tourBody:
     "Canlı fiyat, grafikler ve haberler — ve yenilikler: giriş yapmadan altın ekleme, hedef fiyatlar ve iPhone Duo desteği.",
+  hearQuestion: "Gold Pricer'ı nereden duydunuz?",
+  hearChips: {
+    tiktok: "TikTok",
+    instagram: "Instagram",
+    app_store_search: "App Store araması",
+    ai_chat: "ChatGPT ya da başka bir yapay zekâ",
+    friend: "Bir arkadaş",
+    other: "Diğer",
+  },
+  hearThanks: "Teşekkürler!",
   marketsTitle: "Her ayar, gram fiyatıyla",
   marketsBody:
     "24 ayardan 10 ayara gram fiyatları, 45'ten fazla para biriminde. Kuyumcuya girmeden fiyatı bilin.",
@@ -200,6 +226,16 @@ const hi: OnboardingCopy = {
     "लाइव स्पॉट कीमत, एक दिन से पाँच साल तक के चार्ट और सोने की ताज़ा ख़बरें — आपकी अपनी मुद्रा में।",
   tourBody:
     "लाइव कीमत, चार्ट और ख़बरें — और नया क्या है: बिना साइन-इन के सोना जोड़ें, तय कीमत पर अलर्ट और iPhone Duo सपोर्ट।",
+  hearQuestion: "आपने Gold Pricer के बारे में कहाँ सुना?",
+  hearChips: {
+    tiktok: "TikTok",
+    instagram: "Instagram",
+    app_store_search: "App Store सर्च",
+    ai_chat: "ChatGPT या कोई और AI",
+    friend: "किसी दोस्त से",
+    other: "कहीं और",
+  },
+  hearThanks: "धन्यवाद!",
   marketsTitle: "हर कैरेट, प्रति ग्राम",
   marketsBody:
     "24K से 10K तक की कीमतें, 45 से ज़्यादा मुद्राओं में। दुकान में जाने से पहले कीमत जान लें।",

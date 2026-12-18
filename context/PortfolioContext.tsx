@@ -9,6 +9,7 @@ import React, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { track, flush } from "@/lib/analytics";
+import { acqProps } from "@/lib/acquisition";
 
 export interface GoldPurchase {
   id: string;
@@ -107,7 +108,7 @@ export function PortfolioProvider({
       });
       // Flushed immediately: the referral program's server-side check
       // requires this event before a redeemed code counts.
-      track("gold_added", { type: purchase.type });
+      track("gold_added", { type: purchase.type, ...acqProps() });
       flush().catch(() => {});
     },
     [persist]

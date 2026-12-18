@@ -25,6 +25,7 @@ import {
 
 import { useReferral } from "@/context/ReferralContext";
 import { track, flush } from "@/lib/analytics";
+import { acqProps, paywallFrom } from "@/lib/acquisition";
 import { PRO_FLAG_KEY } from "@/lib/entitlement";
 
 export type PlanId = "free" | "tracker_monthly" | "tracker_annual" | "lifetime";
@@ -290,7 +291,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
             return;
           }
           await applyPlan(plan);
-          track("subscribe_success", { plan });
+          track("subscribe_success", { plan, from: paywallFrom(), ...acqProps() });
           flush().catch(() => {});
         });
         errorSub = purchaseErrorListener((err) => {

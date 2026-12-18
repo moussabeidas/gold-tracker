@@ -90,7 +90,9 @@ const EXAMPLE: HoldingsPoint[] = (() => {
 
 /**
  * Pro: portfolio value against what was paid since the first purchase.
- * Everyone else sees the same chart playing an example, and the way in.
+ * Everyone else sees their own line too, dimmed and without numbers (the
+ * shape shows, the gain doesn't), and the way in. If their series can't be
+ * drawn yet (fetch failed, or fewer than 2 points), the example plays instead.
  */
 export function PortfolioHistoryCard({
   purchases,
@@ -108,7 +110,7 @@ export function PortfolioHistoryCard({
   const earliest = useMemo(() => Math.min(...purchases.map(purchaseTime)), [purchases]);
 
   useEffect(() => {
-    if (!isPro || !purchases.length) return;
+    if (!purchases.length) return;
     let cancelled = false;
     setFailed(false);
     fetchHistory(earliest).then((c) => {
@@ -121,19 +123,24 @@ export function PortfolioHistoryCard({
     };
   }, [isPro, earliest, purchases.length]);
 
-  const points = useMemo(
-    () =>
-      !isPro
-        ? EXAMPLE
-        : candles && purchases.length
-          ? buildPoints(candles, purchases, pricePerGram)
-          : [],
-    [isPro, candles, purchases, pricePerGram]
+  const own = useMemo(
+    () => (candles && purchases.length ? buildPoints(candles, purchases, pricePerGram) : []),
+    [candles, purchases, pricePerGram]
   );
+  // Free: their own line once it has 2+ points; the example when it failed
+  // or is too short; nothing (spinner) while it loads.
+  const preview: "own" | "example" | null = isPro
+    ? null
+    : own.length > 1
+      ? "own"
+      : failed || candles
+        ? "example"
+        : null;
+  const points = isPro || preview === "own" ? own : preview === "example" ? EXAMPLE : [];
 
   const openPaywall = () => {
     Haptics.selectionAsync();
-    track("pro_gate_tap", { feature: "portfolio_history" });
+    track("pro_gate_tap", { feature: "portfolio_history", preview: preview ?? "loading" });
     router.push({ pathname: "/paywall", params: { from: "history" } });
   };
 
@@ -177,19 +184,23 @@ export function PortfolioHistoryCard({
         <Text style={styles.sub}>
           {isPro
             ? `What it's worth against what you paid, since ${since}.`
-            : "See its gain or loss since you bought it."}
+            : preview === "own"
+              ? `Your gold since ${since}. See if it's up or down with Pro.`
+              : "See its gain or loss since you bought it."}
         </Text>
       </View>
 
       {width > 0 && points.length > 1 ? (
         <>
-          <HoldingsChart
-            points={points}
-            width={width}
-            height={CHART_H}
-            bubble={isPro ? gainText : "Up or down?"}
-            bubbleColor={isPro && gain < 0 ? "#A3211A" : Colors.dark.ink}
-          />
+          <View style={preview === "own" && styles.locked}>
+            <HoldingsChart
+              points={points}
+              width={width}
+              height={CHART_H}
+              bubble={isPro ? gainText : preview === "own" ? "?" : "Up or down?"}
+              bubbleColor={isPro && gain < 0 ? "#A3211A" : Colors.dark.ink}
+            />
+          </View>
           <View style={styles.legend}>
             <View style={styles.key} />
             <Text style={styles.legendText}>Worth</Text>
@@ -198,7 +209,7 @@ export function PortfolioHistoryCard({
               <View style={styles.dash} />
             </View>
             <Text style={styles.legendText}>What you paid</Text>
-            {!isPro && <Text style={styles.example}>Example</Text>}
+            {preview === "example" && <Text style={styles.example}>Example</Text>}
           </View>
         </>
       ) : isPro && (failed || candles) ? (
@@ -307,6 +318,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_500Medium",
     color: Colors.dark.textTertiary,
+  },
+  locked: {
+    opacity: 0.5,
   },
   unlock: {
     marginHorizontal: 16,
