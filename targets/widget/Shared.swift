@@ -2,8 +2,9 @@ import WidgetKit
 import SwiftUI
 
 let APP_GROUP = "group.com.mbeidas.goldtracker"
-let TROY_OUNCE_GRAMS = 31.1035
 let SPOT_URL = "https://api.gold-api.com/price/XAU"
+/// The karat the widgets show; set by tapping a karat on a widget.
+let WIDGET_KARAT_KEY = "widgetKarat"
 
 // Coerce whatever the JS bridge wrote (NSNumber, String) into a Double.
 func asDouble(_ value: Any?) -> Double? {
@@ -12,7 +13,8 @@ func asDouble(_ value: Any?) -> Double? {
   return nil
 }
 
-/// The figures the app mirrors into the shared App Group container.
+/// The figures the app mirrors into the shared App Group container
+/// (lib/widgetBridge.ts).
 struct GoldSnapshot {
   var price: Double
   var prevClose: Double
@@ -23,11 +25,12 @@ struct GoldSnapshot {
   /// Pro unlocks the portfolio widget. Snapshots written before the flag
   /// existed decode as unlocked until the app next runs.
   var pro: Bool
+  /// The app's display currency. Older snapshots have none: dollars.
+  var currency: WidgetCurrency
 
-  /// Nothing known yet: zero prices show as a dash, never as a figure.
   static let empty = GoldSnapshot(
     price: 0, prevClose: 0, pureGrams: 0, costBasis: 0,
-    holdingsCount: 0, updatedAt: .distantPast, pro: true
+    holdingsCount: 0, updatedAt: .distantPast, pro: true, currency: .usd
   )
 
   static func load() -> GoldSnapshot {
@@ -44,6 +47,12 @@ struct GoldSnapshot {
     }
     guard let dict = stored else { return .empty }
     let updated = asDouble(dict["updatedAt"]) ?? Date().timeIntervalSince1970
+    var currency = WidgetCurrency.usd
+    if let code = dict["currencyCode"] as? String, !code.isEmpty,
+       let rate = asDouble(dict["currencyRate"]), rate > 0 {
+      let symbol = (dict["currencySymbol"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? code
+      currency = WidgetCurrency(code: code, symbol: symbol, rate: rate)
+    }
     return GoldSnapshot(
       price: asDouble(dict["price"]) ?? 0,
       prevClose: asDouble(dict["prevClose"]) ?? 0,
@@ -51,32 +60,21 @@ struct GoldSnapshot {
       costBasis: asDouble(dict["costBasis"]) ?? 0,
       holdingsCount: Int(asDouble(dict["holdingsCount"]) ?? 0),
       updatedAt: Date(timeIntervalSince1970: updated),
-      pro: (asDouble(dict["pro"]) ?? 1) >= 0.5
+      pro: (asDouble(dict["pro"]) ?? 1) >= 0.5,
+      currency: currency
     )
   }
 }
 
-/// One timeline entry: the stored snapshot plus freshly fetched prices.
+func storedKarat() -> Karat {
+  let raw = UserDefaults(suiteName: APP_GROUP)?.integer(forKey: WIDGET_KARAT_KEY) ?? 0
+  return Karat(rawValue: raw) ?? .k24
+}
+
+/// One timeline entry.
 struct GoldEntry: TimelineEntry {
   let date: Date
-  let snapshot: GoldSnapshot
-  /// 0 when no price is known
-  let livePrice: Double
-  /// Yesterday's close; 0 when it isn't known, and then no change is shown
-  let prevClose: Double
-
-  var hasPrice: Bool { livePrice > 0 }
-  var hasChange: Bool { hasPrice && prevClose > 0 }
-  var change: Double { livePrice - prevClose }
-  var changePct: Double { hasChange ? (change / prevClose) * 100 : 0 }
-  var isUp: Bool { change >= 0 }
-  var pricePerGram: Double { livePrice / TROY_OUNCE_GRAMS }
-  var portfolioValue: Double { snapshot.pureGrams * pricePerGram }
-  var portfolioGain: Double { portfolioValue - snapshot.costBasis }
-  var portfolioGainPct: Double {
-    snapshot.costBasis > 0 ? (portfolioGain / snapshot.costBasis) * 100 : 0
-  }
-  var hasHoldings: Bool { snapshot.holdingsCount > 0 && snapshot.pureGrams > 0 }
+  let model: GoldWidgetModel
 }
 
 /// Fetch the live spot price; the widget stays current even when the app
@@ -92,10 +90,21 @@ func fetchSpot() async -> Double? {
   return nil
 }
 
-/// Gold's move since yesterday's close, as a ratio (1.01 = up 1%), from
-/// futures: the only free source of a close. `range=1d` matters, because over
-/// a longer range Yahoo's "previous close" is the one before that whole range.
-func fetchDayRatio() async -> Double? {
+/// Today in gold futures: the only free source of yesterday's close and of
+/// the day's path. Futures trade a little above spot, so the widget uses
+/// the shape and the ratios, scaled onto spot.
+struct GoldDay {
+  /// Futures price now over yesterday's close (1.01 = up 1%).
+  var ratio: Double
+  var closes: [Double]
+  var high: Double
+  var low: Double
+  var lastTrade: Date?
+}
+
+/// `range=1d` matters: over a longer range Yahoo's "previous close" is the
+/// one before that whole range.
+func fetchDay() async -> GoldDay? {
   guard let url = URL(
     string: "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=1d&interval=5m"
   ) else { return nil }
@@ -109,102 +118,134 @@ func fetchDayRatio() async -> Double? {
           let close = asDouble(meta?["chartPreviousClose"]),
           now > 500, close > 500 else { return nil }
     let ratio = now / close
-    return ratio > 0.8 && ratio < 1.25 ? ratio : nil
+    guard ratio > 0.8, ratio < 1.25 else { return nil }
+    let quote = ((result?["indicators"] as? [String: Any])?["quote"] as? [[String: Any]])?.first
+    let raw = (quote?["close"] as? [Any])?.compactMap { asDouble($0) }.filter { $0 > 500 } ?? []
+    let closes = downsample(raw, to: 40)
+    let high = asDouble(meta?["regularMarketDayHigh"]) ?? (raw.max() ?? 0)
+    let low = asDouble(meta?["regularMarketDayLow"]) ?? (raw.min() ?? 0)
+    let last = asDouble(meta?["regularMarketTime"]).map { Date(timeIntervalSince1970: $0) }
+    return GoldDay(ratio: ratio, closes: closes, high: high, low: low, lastTrade: last)
   } catch {}
   return nil
 }
 
-/// The app's own close while it's fresh, so the two agree; otherwise our own.
-func closeFor(_ snap: GoldSnapshot, live: Double) async -> Double {
-  if snap.prevClose > 0, Date().timeIntervalSince(snap.updatedAt) < 2 * 3600 {
-    return snap.prevClose
+/// At most `n` points, each the average of its slice of the day, so the
+/// line shows the day's shape rather than five-minute noise. The last
+/// point stays the latest price, so the line ends where the number is.
+func downsample(_ values: [Double], to n: Int) -> [Double] {
+  guard values.count > n, n > 1, let last = values.last else { return values }
+  let size = Double(values.count) / Double(n)
+  var out: [Double] = []
+  for i in 0..<n {
+    let lo = Int((Double(i) * size).rounded(.down))
+    let hi = max(lo + 1, Int((Double(i + 1) * size).rounded(.down)))
+    let slice = values[lo..<min(hi, values.count)]
+    out.append(slice.reduce(0, +) / Double(slice.count))
   }
-  guard live > 0, let ratio = await fetchDayRatio() else { return 0 }
-  return live / ratio
+  out[n - 1] = last
+  return out
 }
 
 /// Timeline provider shared by every widget family. Refreshes every 15 min.
 struct GoldProvider: TimelineProvider {
   func placeholder(in context: Context) -> GoldEntry {
-    GoldEntry(date: Date(), snapshot: .empty, livePrice: 0, prevClose: 0)
+    GoldEntry(date: Date(), model: .sample())
   }
 
-  private func current() async -> GoldEntry {
+  static func current() async -> GoldWidgetModel {
     let snap = GoldSnapshot.load()
-    let live = await fetchSpot() ?? snap.price
-    let close = await closeFor(snap, live: live)
-    return GoldEntry(date: Date(), snapshot: snap, livePrice: live, prevClose: close)
+    async let spotFetch = fetchSpot()
+    async let dayFetch = fetchDay()
+    let live = await spotFetch ?? snap.price
+    let day = await dayFetch
+    let now = Date()
+
+    var m = GoldWidgetModel(spot: live)
+    // The app's own close while it's fresh, so the two agree.
+    if snap.prevClose > 0, now.timeIntervalSince(snap.updatedAt) < 2 * 3600 {
+      m.prevClose = snap.prevClose
+    } else if let day, live > 0 {
+      m.prevClose = live / day.ratio
+    }
+    if let day, live > 0, let lastClose = day.closes.last, lastClose > 0 {
+      let scale = live / lastClose
+      m.series = day.closes.map { $0 * scale }
+      m.dayHigh = max(day.high * scale, live)
+      m.dayLow = min(day.low * scale, live)
+    }
+    m.currency = snap.currency
+    m.karat = storedKarat()
+    m.updatedAt = now
+    m.market = .comex(at: now)
+    // A trading day with no trade for hours is a holiday the schedule
+    // doesn't know about.
+    if m.market.isOpen, let t = day?.lastTrade, now.timeIntervalSince(t) > 2 * 3600 {
+      m.market = MarketStatus(isOpen: false, next: nil)
+    }
+    m.pro = snap.pro
+    m.pureGrams = snap.pureGrams
+    m.costBasis = snap.costBasis
+    m.holdings = snap.holdingsCount
+    return m
   }
 
   func getSnapshot(in context: Context, completion: @escaping (GoldEntry) -> Void) {
-    Task { completion(await current()) }
+    Task {
+      var m = await Self.current()
+      // The widget gallery shows a full widget even before the first price.
+      if context.isPreview, !m.hasPrice { m = .sample() }
+      completion(GoldEntry(date: Date(), model: m))
+    }
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<GoldEntry>) -> Void) {
     Task {
-      let entry = await current()
-      let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date())!
-      completion(Timeline(entries: [entry], policy: .after(next)))
+      let now = Date()
+      let m = await Self.current()
+      let refresh = now.addingTimeInterval(15 * 60)
+      var entries = [GoldEntry(date: now, model: m)]
+      // If the market opens or closes before the next refresh, flip the
+      // status on time instead of letting the countdown run past zero.
+      if let next = m.market.next, next > now, next < refresh {
+        var flipped = m
+        flipped.market = .comex(at: next.addingTimeInterval(1))
+        entries.append(GoldEntry(date: next, model: flipped))
+      }
+      completion(Timeline(entries: entries, policy: .after(refresh)))
     }
   }
 }
 
-// MARK: - Formatting helpers
-
-func fmtPrice(_ value: Double, fractionDigits: Int = 2) -> String {
-  value > 0 ? fmtUsd(value, fractionDigits: fractionDigits) : "—"
-}
-
-func fmtUsd(_ value: Double, fractionDigits: Int = 2) -> String {
-  let f = NumberFormatter()
-  f.numberStyle = .decimal
-  f.minimumFractionDigits = fractionDigits
-  f.maximumFractionDigits = fractionDigits
-  return "$" + (f.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value))
-}
-
-func fmtSignedUsd(_ value: Double) -> String {
-  (value >= 0 ? "+" : "−") + fmtUsd(abs(value))
-}
-
-func fmtPct(_ value: Double) -> String {
-  String(format: "%@%.2f%%", value >= 0 ? "+" : "−", abs(value))
-}
-
-// MARK: - Brand palette
-
-extension Color {
-  static let goldTop = Color("goldTop")
-  static let goldBottom = Color("goldBottom")
-  static let widgetBg = Color("widgetBg")
-  static let upColor = Color("up")
-  static let downColor = Color("down")
-}
-
-var goldGradient: LinearGradient {
-  LinearGradient(
-    colors: [.goldTop, .goldBottom],
-    startPoint: .topLeading, endPoint: .bottomTrailing
-  )
-}
-
-var bgGradient: LinearGradient {
-  LinearGradient(
-    colors: [Color(red: 0.23, green: 0.18, blue: 0.07),
-             Color(red: 0.08, green: 0.07, blue: 0.05)],
-    startPoint: .topTrailing, endPoint: .bottomLeading
-  )
-}
-
 extension View {
-  /// Full-bleed dark background that also satisfies the iOS 17 requirement
-  /// that widgets declare a `containerBackground`.
+  /// The dark gold card on the Home Screen; nothing on the Lock Screen.
+  /// iOS 17 requires every widget to declare its background this way.
   @ViewBuilder
-  func widgetBackground() -> some View {
+  func goldWidgetContainer(_ family: WidgetFamily) -> some View {
+    switch family {
+    case .accessoryCircular, .accessoryRectangular, .accessoryInline:
+      if #available(iOS 17.0, *) {
+        self.containerBackground(for: .widget) { Color.clear }
+      } else {
+        self
+      }
+    default:
+      if #available(iOS 17.0, *) {
+        self.containerBackground(for: .widget) { GoldCardBackground() }
+      } else {
+        self.background(GoldCardBackground())
+      }
+    }
+  }
+}
+
+extension WidgetConfiguration {
+  /// The designs set their own padding, and the charts run to the edges.
+  func goldContentMargins() -> some WidgetConfiguration {
     if #available(iOS 17.0, *) {
-      self.containerBackground(for: .widget) { bgGradient }
+      return self.contentMarginsDisabled()
     } else {
-      self.background(bgGradient)
+      return self
     }
   }
 }
