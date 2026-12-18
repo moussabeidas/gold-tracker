@@ -34,7 +34,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 ## Open issues
 1. proUsers 0 is expected. The app keeps Pro on the phone only: `applyPlan` in `context/SubscriptionContext.tsx` writes local storage and never the server. Separately, `users.plan` only changes through the admin `set_user_plan`. So the Dec 12 buyer has Pro on their phone but not on the server. The server can only learn of purchases from App Store Server Notifications. Their production URL was empty until 2026-12-18 and is now set. Check that `subscription_events` gets rows after the next purchase or refund. Whether Apple sends one for a Lifetime (one-time) purchase is unverified.
 2. The copilot is down (no ANTHROPIC_API_KEY on Railway), so per-person timelines can't be pulled. The owner sets keys; sessions never handle them.
-3. Activation: 1 of 63 people added gold. In the 1.2.0 code (`app/welcome.tsx`) new users see six welcome pages and the add-gold step only on the last, next to the Pro pitch (not yet re-checked against current main).
+3. Activation: 1 of 63 people added gold (30 days to 2026-12-18). Cause, checked in code and live stats: the intro's add-gold button was on page 6 of 6, but people leave after about 2 pages (onboarding_step 76 vs onboarding_start 33, last 7 days), and Skip opens the paywall instead. Home had no way to add gold. Fix on branch `claude/activation-add-gold` (not merged or released): intro shows the portfolio page second with "Add my first gold" as its main button; Home shows an add-gold card while the portfolio is empty. Skip still opens the paywall (owner's call). After release, compare `add_gold_open` by `from` with `gold_added`.
 4. Social attribution: TikTok and Instagram posts have no clickable links, so their viewers show up as App Store Search.
 5. Remaining tracking gaps: see the plan below.
 
@@ -42,6 +42,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - DONE 2026-12-18: App Store Server Notifications production URL = `<backend>/v1/appstore/notifications` (no sandbox URL).
 - DONE 2026-12-18: campaign-tagged App Store links. Website buttons use `ct=web_<source>` (source from `?ref=`, else the referrer, in `docs/assets/site.js`); the invite page uses `ct=invite`; the Instagram bio uses goldpricer.app/?ref=ig and `ct=ig_bio`. Format: `https://apps.apple.com/app/apple-store/id6787368502?pt=117913399&ct=<place>&mt=8`. Results show in App Store Connect > Analytics > Sources and Campaigns, after 5+ downloads per source.
 - DONE (found in code 2026-12-18): identity. The app sends device_id with every event batch, signed in or not (`lib/analytics.ts`), and the backend links the device to user_id at sign-in (`touchDevice`).
+- DONE on branch `claude/activation-add-gold` (2026-12-18, not released): `add_gold_open` with `from` (onboarding_scan, onboarding_end, home_card, portfolio) and `holdings`; `onboarding_step` now also has `page`.
 - Acquisition in the app: a one-tap "Where did you hear about us?" answer, stored on the device and sent with subscribe_success. Also session_id, app version, OS and locale.
 - Purchase chain with one shared `transaction_id`, `device_id`, `user_id`: purchase_start, purchase_cancel, purchase_fail (with error code), purchase_verified_client, server_verify_ok / server_verify_fail, plan_set. Tell the server the plan for anonymous devices too.
 - Paywall: paywall_view with from, plan shown, price, variant; plus paywall_dismiss and plan_selected.
@@ -62,7 +63,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Sessions without git credentials commit through GitHub's web upload page, straight to main.
 
 ## Session log (newest first; one line per session)
-- 2026-12-18 (cloud session): attached the repo with push access; found CLAUDE.md already on main, so dropped a duplicate branch. No app or backend code changed.
+- 2026-12-18 (cloud session): attached the repo; fixed the activation drop on branch `claude/activation-add-gold` (intro add-gold on page 2, Home add-gold card, `add_gold_open` tracking). Typecheck clean, onboarding tests pass, checked in Expo web. Not merged or released.
 - 2026-12-18 (Mac session): found the buyer's source in App Store Connect (App Store Search, UAE, Pro Lifetime); set the App Store Server Notifications URL; tagged the website's and the Instagram bio's App Store links; traced proUsers 0 to the app keeping Pro on the phone; added this file to the repo (merged with the growth loop's copy, committed a minute earlier).
 - 2026-12-18: daily growth loop (marketing, no app code). Apple: 4 downloads on 16 Dec, ~2.7/day 7-day average, 1 purchase in 30 days. App Store search: #22 for 'gold price' (US), out of TR top 50. Growth files live outside the repo (growth/loop). Queued a James Webb history film for 25 Dec on TikTok and Instagram.
 - 2026-12-18: scheduled read-only buyer-path check. The copilot returned 503, so it fell back to /v1/admin/stats. No app code was available in that session. Buyer timeline: not available.

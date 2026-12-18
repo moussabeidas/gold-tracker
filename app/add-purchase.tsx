@@ -33,6 +33,7 @@ import { parseYmd, toYmd, formatYmd } from "@/lib/dates";
 import { persistImage, resolveImageUri } from "@/lib/images";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSubscription } from "@/context/SubscriptionContext";
+import { track } from "@/lib/analytics";
 
 const FIRST_GOLD_OFFER_KEY = "@gold_first_gold_offer_shown";
 
@@ -87,8 +88,16 @@ export default function AddPurchaseScreen() {
   const { isPro } = useSubscription();
   const { pricePerGram } = useGoldPrice();
   const { fmt } = useCurrency();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, from } = useLocalSearchParams<{ id?: string; from?: string }>();
   const editing = id ? purchases.find((p) => p.id === id) : undefined;
+
+  // Which entry point opened the form; compare with gold_added per person.
+  useEffect(() => {
+    if (!id) {
+      track("add_gold_open", { from: from ?? "unknown", holdings: purchases.length });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [type, setType] = useState<GoldType>(editing?.type ?? "bar");
   const [name, setName] = useState(editing?.name ?? "");

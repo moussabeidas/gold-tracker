@@ -49,6 +49,9 @@ export interface OnboardingCopy {
   proFreeNote: string;
   proHaveNote: string;
   addFirstGold: string;
+  // Home tab card while the portfolio is empty
+  homeAddTitle: string;
+  homeAddBody: string;
   exploreFirst: string;
   seePro: string;
   // demos
@@ -109,6 +112,8 @@ const en: OnboardingCopy = {
   proFreeNote: "Free includes 2 holdings. Invite 10 friends for 6 months of Pro.",
   proHaveNote: "Everything is unlocked. Thanks for supporting Gold Pricer.",
   addFirstGold: "Add my first gold",
+  homeAddTitle: "What's your gold worth?",
+  homeAddBody: "Add a bar or coin and see what it's worth at today's price.",
   exploreFirst: "Explore first",
   seePro: "See Pro plans",
   demo: {
@@ -168,6 +173,8 @@ const tr: OnboardingCopy = {
   proFreeNote: "Ücretsiz sürümde 2 varlık var. 10 arkadaşınızı davet edin, 6 ay Pro kazanın.",
   proHaveNote: "Tüm özellikler açık. Gold Pricer'ı desteklediğiniz için teşekkürler.",
   addFirstGold: "İlk altınımı ekle",
+  homeAddTitle: "Altınınız bugün ne kadar eder?",
+  homeAddBody: "Bir külçe ya da altın para ekleyin, bugünkü fiyatla değerini görün.",
   exploreFirst: "Önce keşfet",
   seePro: "Pro planlarını gör",
   demo: {
@@ -227,6 +234,8 @@ const hi: OnboardingCopy = {
   proFreeNote: "मुफ़्त में 2 होल्डिंग्स मिलती हैं। 10 दोस्तों को बुलाएँ और 6 महीने का Pro पाएँ।",
   proHaveNote: "सब कुछ अनलॉक है। Gold Pricer का साथ देने के लिए धन्यवाद।",
   addFirstGold: "अपना पहला सोना जोड़ें",
+  homeAddTitle: "आपके सोने की कीमत कितनी है?",
+  homeAddBody: "बार या सिक्का जोड़ें और आज के भाव पर उसकी कीमत देखें।",
   exploreFirst: "पहले देखें",
   seePro: "Pro प्लान देखें",
   demo: {

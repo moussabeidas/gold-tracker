@@ -168,7 +168,7 @@ export default function PortfolioScreen() {
     if (atLimit) {
       router.push({ pathname: "/paywall", params: { from: "limit" } });
     } else {
-      router.push("/add-purchase");
+      router.push({ pathname: "/add-purchase", params: { from: "portfolio" } });
     }
   };
 
