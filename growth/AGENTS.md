@@ -33,7 +33,28 @@ Show Moussa each screen before saving; never change anything not listed.
 
 ### For the growth runs
 
-- Nothing queued.
+1. **"Where did you hear about us?" in the app** (Moussa approved, Dec 18 2026;
+   experiment 8). First full run that can ship it (Monday Dec 21).
+   - Why: TikTok and Instagram posts have no clickable links, so App Store
+     Connect counts their viewers as "App Store Search". Asking is the only
+     way to see which channel brings people who add gold and buy.
+   - UI: one optional question, one tap, never blocking: "Where did you hear
+     about Gold Pricer?" with chips TikTok · Instagram · App Store search ·
+     ChatGPT or another AI · A friend · Other. Intro mode only (new installs),
+     not the tour. Put it on an existing welcome page (page 1, under the
+     price), not a new page: activation is already the leakiest step. Copy in
+     en, tr and hi (`lib/onboardingCopy.ts`).
+   - Data: on tap, `track("acquisition_source", { source })`, source one of
+     `tiktok`, `instagram`, `app_store_search`, `ai_chat`, `friend`, `other`.
+     Keep the answer in local storage and add it as `acq_source` to the props
+     of `paywall_view`, `gold_added` and `subscribe_success`. No free text,
+     no personal data.
+   - Backend: add `acquisition` to `computeStats` (people per source in 30
+     days, and per source how many added gold, saw the paywall and bought),
+     so the daily numbers check sees it without SQL.
+   - Within the PLAYBOOK guardrails (build number, tsc, test-onboarding, PR,
+     CI green). When live: mark it done here, set experiment 8 to running,
+     and mark the tracking-plan line in `CLAUDE.md` done.
 
 ## Done
 
