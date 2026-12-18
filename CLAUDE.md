@@ -5,7 +5,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 
 ## What it is
 - Gold Pricer: an iPhone app (gold prices, portfolio, Pro subscription) with a backend on Railway. App Store id 6787368502.
-- Repo: moussabeidas/gold-tracker. The app (Expo / React Native) is at the root, the backend in `backend/` (Hono + SQLite), the website goldpricer.app in `docs/` (GitHub Pages from main); there is also a `server/` folder. Sessions have no GitHub credentials: changes ship by GitHub web upload in the owner's Chrome.
+- Repo: moussabeidas/gold-tracker. The app (Expo / React Native) is at the root, the backend in `backend/` (Hono + SQLite), the website goldpricer.app in `docs/` (GitHub Pages from main); there is also a `server/` folder. Mac/Chrome sessions have no GitHub credentials and ship changes by GitHub web upload; cloud sessions with the repo attached (add_repo, push access) can push directly (verified 2026-12-18).
 - Backend base URL: https://gold-tracker-production-1031.up.railway.app
 - Growth work: read `growth/AGENTS.md` (which session can do what) and `growth/PLAYBOOK.md` (rules, data sources). No new money on ads.
 
@@ -62,6 +62,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Sessions without git credentials commit through GitHub's web upload page, straight to main.
 
 ## Session log (newest first; one line per session)
+- 2026-12-18 (cloud session): attached the repo with push access; found CLAUDE.md already on main, so dropped a duplicate branch. No app or backend code changed.
 - 2026-12-18 (Mac session): found the buyer's source in App Store Connect (App Store Search, UAE, Pro Lifetime); set the App Store Server Notifications URL; tagged the website's and the Instagram bio's App Store links; traced proUsers 0 to the app keeping Pro on the phone; added this file to the repo (merged with the growth loop's copy, committed a minute earlier).
 - 2026-12-18: daily growth loop (marketing, no app code). Apple: 4 downloads on 16 Dec, ~2.7/day 7-day average, 1 purchase in 30 days. App Store search: #22 for 'gold price' (US), out of TR top 50. Growth files live outside the repo (growth/loop). Queued a James Webb history film for 25 Dec on TikTok and Instagram.
 - 2026-12-18: scheduled read-only buyer-path check. The copilot returned 503, so it fell back to /v1/admin/stats. No app code was available in that session. Buyer timeline: not available.
