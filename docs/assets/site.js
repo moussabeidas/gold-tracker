@@ -1,3 +1,25 @@
+// ---- where visitors came from ----
+// Tags every App Store button with a campaign (ct) so App Store Connect >
+// Analytics > Campaigns shows downloads and sales per source. Links to this
+// site can say where they were posted with ?ref=, e.g. goldpricer.app/?ref=ig
+// shows up as "web_ig". Without ?ref= the referring site is used if known.
+{
+  const q = new URLSearchParams(location.search);
+  const clean = s => (s || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+  let src = clean(q.get('ref') || q.get('utm_source'));
+  if (!src) {
+    const r = document.referrer;
+    src = /instagram/i.test(r) ? 'ig' : /tiktok/i.test(r) ? 'tiktok' : /chatgpt|openai/i.test(r) ? 'chatgpt'
+      : /perplexity/i.test(r) ? 'perplexity' : /google\./i.test(r) ? 'google' : /bing\./i.test(r) ? 'bing'
+      : /facebook/i.test(r) ? 'fb' : /(x|twitter)\.com|t\.co\//i.test(r) ? 'x' : r ? 'other' : 'direct';
+  }
+  for (const a of document.querySelectorAll('a[href*="apps.apple.com/app/"]')) {
+    const u = new URL(a.href);
+    u.searchParams.set('pt', '117913399'); u.searchParams.set('ct', 'web_' + src); u.searchParams.set('mt', '8');
+    a.href = u.toString();
+  }
+}
+
 {
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
