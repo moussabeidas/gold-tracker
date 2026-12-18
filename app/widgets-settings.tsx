@@ -19,13 +19,7 @@ import { useGoldPrice } from "@/context/GoldPriceContext";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { publishWidgetSnapshot } from "@/lib/widgetBridge";
 import { useSubscription } from "@/context/SubscriptionContext";
-
-function formatUsd(value: number): string {
-  return `$${value.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+import { useCurrency } from "@/context/CurrencyContext";
 
 /** Miniature preview of the home-screen widgets, drawn in RN. */
 function WidgetPreview({
@@ -80,6 +74,7 @@ export default function WidgetsSettingsScreen() {
   const { anchorPrice, prevClose, dayChangePct } = useGoldPrice();
   const { totalWeightGrams, totalInvested, purchases } = usePortfolio();
   const { isPro } = useSubscription();
+  const { currency, fmt } = useCurrency();
   const [refreshed, setRefreshed] = useState(false);
 
   const portfolioValue = totalWeightGrams * (anchorPrice / 31.1035);
@@ -94,6 +89,7 @@ export default function WidgetsSettingsScreen() {
       holdingsCount: purchases.length,
       updatedAt: Math.floor(Date.now() / 1000),
       pro: isPro,
+      currency,
     });
     setRefreshed(true);
     setTimeout(() => setRefreshed(false), 2000);
@@ -115,18 +111,18 @@ export default function WidgetsSettingsScreen() {
       >
         <View style={styles.previewRow}>
           <WidgetPreview
-            title="GOLD"
-            value={anchorPrice > 0 ? formatUsd(anchorPrice) : "—"}
+            title={`GOLD · ${currency.code}/g`}
+            value={anchorPrice > 0 ? fmt(anchorPrice / 31.1035) : "—"}
             sub={
               dayChangePct === null
-                ? "per troy ounce"
+                ? "24K, per gram"
                 : `${dayChangePct >= 0 ? "+" : "−"}${Math.abs(dayChangePct).toFixed(2)}% today`
             }
             icon={(dayChangePct ?? 0) >= 0 ? "trending-up" : "trending-down"}
           />
           <WidgetPreview
             title="PORTFOLIO"
-            value={!isPro ? "Pro" : purchases.length && anchorPrice > 0 ? formatUsd(portfolioValue) : "—"}
+            value={!isPro ? "Pro" : purchases.length && anchorPrice > 0 ? fmt(portfolioValue, { decimals: 0 }) : "—"}
             sub={
               !isPro
                 ? "Unlock with Pro"
@@ -150,9 +146,10 @@ export default function WidgetsSettingsScreen() {
         )}
 
         <Text style={styles.blurb}>
-          Live gold price and your portfolio value, on your Home Screen and
-          Lock Screen. Widgets refresh on their own — and instantly whenever
-          you open the app.
+          Live gold price per gram in your currency, and your portfolio value,
+          on your Home Screen and Lock Screen. Tap a karat on the widget to
+          switch between 24K, 22K, 21K and 18K. Widgets refresh on their own,
+          and instantly whenever you open the app.
         </Text>
 
         <View style={styles.card}>

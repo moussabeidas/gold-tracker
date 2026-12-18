@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 
+import { useCurrency } from "@/context/CurrencyContext";
 import { useGoldPrice } from "@/context/GoldPriceContext";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { useSubscription } from "@/context/SubscriptionContext";
@@ -14,6 +15,7 @@ export function WidgetSync() {
   const { anchorPrice, prevClose, isLive } = useGoldPrice();
   const { totalWeightGrams, totalInvested, purchases } = usePortfolio();
   const { isPro } = useSubscription();
+  const { currency } = useCurrency();
   const lastPublished = useRef(0);
 
   // Notification handler + background alert task, once per launch.
@@ -37,9 +39,10 @@ export function WidgetSync() {
       holdingsCount: purchases.length,
       updatedAt: Math.floor(Date.now() / 1000),
       pro: isPro,
+      currency,
     });
     lastPublished.current = Date.now();
-  }, [anchorPrice, prevClose, totalWeightGrams, totalInvested, purchases.length, isPro]);
+  }, [anchorPrice, prevClose, totalWeightGrams, totalInvested, purchases.length, isPro, currency]);
 
   // Also refresh the moment the app returns to the foreground, so a widget
   // tapped after a long background stint hands off a current snapshot.
@@ -54,11 +57,12 @@ export function WidgetSync() {
           holdingsCount: purchases.length,
           updatedAt: Math.floor(Date.now() / 1000),
           pro: isPro,
+          currency,
         });
       }
     });
     return () => sub.remove();
-  }, [anchorPrice, prevClose, totalWeightGrams, totalInvested, purchases.length, isPro]);
+  }, [anchorPrice, prevClose, totalWeightGrams, totalInvested, purchases.length, isPro, currency]);
 
   return null;
 }

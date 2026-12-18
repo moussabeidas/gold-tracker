@@ -26,6 +26,8 @@ export interface WidgetSnapshot {
   updatedAt: number;
   /** Pro unlocks the portfolio widget; the price widget is free. */
   pro: boolean;
+  /** The app's display currency, so widgets show the same money. */
+  currency?: { code: string; symbol: string; rate: number };
 }
 
 const storage =
@@ -47,6 +49,10 @@ export function publishWidgetSnapshot(snapshot: WidgetSnapshot): void {
       holdingsCount: Math.round(snapshot.holdingsCount),
       updatedAt: Math.round(snapshot.updatedAt),
       pro: snapshot.pro ? 1 : 0,
+      // Widgets fall back to dollars when these are missing.
+      currencyCode: snapshot.currency?.code ?? "USD",
+      currencySymbol: snapshot.currency?.symbol ?? "$",
+      currencyRate: round(snapshot.currency?.rate ?? 1, 6),
     });
     ExtensionStorage.reloadWidget();
   } catch {
