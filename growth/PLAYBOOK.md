@@ -35,10 +35,14 @@ first $100/month proceeds → $1,000/month.
 
 ## Guardrails (a retro may tighten these, never loosen them)
 
-- **No paid ads** (Moussa, Dec 18 2026: "I don't want to spend money on ads").
-  Don't recommend or prepare ad spend, bids, budgets or boosts (Apple Ads,
-  TikTok Promote, Instagram); growth is organic only. The TR and IN Apple Ads
-  campaigns stay paused. Raise ads again only if Moussa does.
+- **No new money on ads** (Moussa, Dec 18 2026: "I don't want to spend money
+  on ads"). Don't recommend or prepare ad spend, bids, budgets or top-ups
+  (Apple Ads, Instagram); the TR and IN Apple Ads campaigns stay paused.
+  Raise ads again only if Moussa does. One exception: the credit already in
+  TikTok's Promote balance may be spent on TikTok Promote, with Moussa's OK
+  per boost, from the Mac session (it needs the browser). First one: AED 36,
+  Dec 18, Voyager film, "More engaged visits" with a "Learn more" button to
+  the App Store page.
 - Never change prices, ad budgets/bids, or App Store Connect settings, and
   never submit for App Review. Recommend them to Moussa with exact clicks.
 - One user-facing change per experiment, so results can be attributed.
