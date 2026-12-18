@@ -42,11 +42,15 @@ first $100/month proceeds → $1,000/month.
   App Store buttons `ct=web_<place>`. Direct App Store links use a campaign
   link: `https://apps.apple.com/app/apple-store/id6787368502?pt=117913399&ct=<place>&mt=8`.
   Apple shows a source only after 5+ downloads from it.
-- Known gaps (Dec 18): App Store Server Notifications have no URL set in App
-  Store Connect, so `subscription_events` is empty and the server shows 0 Pro
-  users; the admin copilot (`/v1/admin/chat`) is off because Railway has no
-  ANTHROPIC_API_KEY. Social viewers show up as App Store Search until the app
-  asks where people heard about it.
+- Known gaps (updated Dec 18): the App Store Server Notifications URL is now
+  set, so `subscription_events` should fill from the next purchase or refund.
+  The admin copilot (`/v1/admin/chat`) works again; it can pull one person's
+  timeline or group paywall_view by where it opened. Social viewers show up as
+  App Store Search until the app asks where people heard about it.
+- First buyer (Dec 12): held real gold (added 22.5 g on day 1), bought 22 days
+  later, 12 seconds after tapping the locked portfolio-history chart. Lesson to
+  test, not proven: getting people to add gold, and showing what their gold
+  did over time, is what sells Pro.
 
 ## Guardrails (a retro may tighten these, never loosen them)
 
