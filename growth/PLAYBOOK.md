@@ -18,7 +18,7 @@ Supporting metrics, in funnel order:
 3. Activation: % of new people who add gold
 4. Paywall views per new person, by `from` source
 5. Paywall → subscribe conversion (incl. trial starts)
-6. Ad cost per install, per keyword (Apple Ads)
+6. ~~Ad cost per install, per keyword (Apple Ads)~~ (no paid ads since Dec 18 2026)
 
 Milestones (update as they're hit): first paying subscriber → 10 paying →
 first $100/month proceeds → $1,000/month.
@@ -27,7 +27,7 @@ first $100/month proceeds → $1,000/month.
 
 - Dashboard: `curl -s https://gold-tracker-production-1031.up.railway.app/v1/admin/stats`
 - Apple: `curl -s ".../v1/admin/apple?days=14"` (sales by day/country, purchases,
-  proceeds; Apple Ads campaigns + keywords once ADS_* keys are set)
+  proceeds; the Apple Ads part is not planned: no paid ads)
 - The admin token is injected by the network proxy on the **gold-tracker**
   environment only. A 401 or blocked host means the run is on the wrong
   environment — say so, don't guess numbers.
@@ -35,6 +35,10 @@ first $100/month proceeds → $1,000/month.
 
 ## Guardrails (a retro may tighten these, never loosen them)
 
+- **No paid ads** (Moussa, Dec 18 2026: "I don't want to spend money on ads").
+  Don't recommend or prepare ad spend, bids, budgets or boosts (Apple Ads,
+  TikTok Promote, Instagram); growth is organic only. The TR and IN Apple Ads
+  campaigns stay paused. Raise ads again only if Moussa does.
 - Never change prices, ad budgets/bids, or App Store Connect settings, and
   never submit for App Review. Recommend them to Moussa with exact clicks.
 - One user-facing change per experiment, so results can be attributed.
@@ -86,7 +90,7 @@ unless Monday's run was blocked, in which case do Monday's job.
    of Annual first, savings vs monthly) — A/B only once traffic allows.
 4. Re-engagement: weekly portfolio summary notification for people who
    added gold ("your gold is up $X this week").
-5. Ads: shift budget toward the lowest cost-per-*activated*-user keyword
-   once ADS_* keys load (recommend; don't change).
+5. ~~Ads: shift budget toward the lowest cost-per-*activated*-user keyword~~
+   — dropped Dec 18 2026: no paid ads.
 6. App Store page: test new first screenshot (custom product page) for
    Türkiye.

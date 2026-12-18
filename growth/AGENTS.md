@@ -16,7 +16,7 @@ a queued task.** Route each task to a session that can actually do it.
 ## Access that exists outside any session
 
 - **App Store Connect API key (Sales role)** in Railway: read-only sales data via `/v1/admin/apple`. Cannot change prices or settings.
-- **Apple Ads API**: not set up yet (task queued below).
+- **Apple Ads API**: not set up, and not needed: no paid ads (Moussa, 2026-12-18).
 - **Signing keys**: GitHub Actions secrets (moved off the repo in Dec 2026).
 
 ## Task queue
@@ -26,8 +26,6 @@ and who did it; move finished items to "Done".
 
 ### For the Mac session (needs browser + Moussa's logins)
 
-4. Apple Ads → Account Settings → API: create an API user; add `ADS_CLIENT_ID`, `ADS_TEAM_ID`, `ADS_KEY_ID`, `ADS_PRIVATE_KEY`, `ADS_ORG_ID` as Railway variables on the gold-tracker service.
-   - 2026-12-18 status: no API user yet. Account Settings → User Management lists only Moussa (Account Admin); the API tab shows no access. Next: Moussa picks a second Apple Account to invite with an API role (Add Users sends an email invite), that account uploads a public key to get the client, team and key IDs, and Moussa pastes the private key into Railway himself (sessions never type keys into sites). `ADS_ORG_ID` is the account ID shown in the Apple Ads account menu.
 5. claude.ai Routines: delete "Weekly iPhone Duo readiness check" (already disabled).
    - 2026-12-18 status: still disabled (last ran 14 Dec). Sessions can't delete routines; Moussa deletes it at claude.ai/code/routines.
 
@@ -35,10 +33,11 @@ Show Moussa each screen before saving; never change anything not listed.
 
 ### For the growth runs
 
-- After task 4 lands: confirm `/v1/admin/apple` shows `ads.configured: true` and record it in METRICS.md.
+- Nothing queued.
 
 ## Done
 
+- 2026-12-18 · Moussa · Apple Ads API task (old task 4) dropped: no paid ads. Campaigns TR and IN stay paused.
 - 2026-12-18 · Mac session · Pro Annual, Türkiye: already ₺499.99; no change.
 - 2026-12-18 · Mac session, approved by Moussa · Pro Lifetime, Türkiye: ₺4,999.99 → ₺1,299.99, set by hand from 18 Dec; the other 174 countries unchanged.
 - 2026-12-18 · Mac session · TR - Gold Keywords: `altın fiyatı` and `altin fiyatlari` were already at $1.20; no change. Both campaigns (TR and IN) are paused.
