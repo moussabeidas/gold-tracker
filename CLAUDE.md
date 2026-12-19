@@ -67,6 +67,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Sessions without git credentials commit through GitHub's web upload page, straight to main.
 
 ## Session log (newest first; one line per session)
+- 2026-12-19 (cloud project session): my CLAUDE.md draft was already merged into main's copy by the Mac session, so dropped it; owner OK'd (a): sessions and growth runs keep merging their own changes (matches "Ship fast"). No app or backend code changed.
 - 2026-12-18 (cloud release run): widgets v2 built as v1.2.3 (build 61) and uploaded to App Store Connect (PR #74), not submitted; waits for 1.2.2 approval and the owner's OK. Whether the GoldWidget App Intents metadata (karat taps) is in the build is unverified: the CI log filters xcodebuild output and the IPA artifact could not be downloaded from the cloud session.
 - 2026-12-18 (cloud build run): built experiments 8 and 9 (PR #72); CI uploaded v1.2.2 (build 60) to App Store Connect; not submitted for review. CI takes the build number from app.json (prebuild), not EAS autoIncrement.
 - 2026-12-18 (cloud session): attached the repo with push access; found CLAUDE.md already on main, so dropped a duplicate branch. No app or backend code changed.
