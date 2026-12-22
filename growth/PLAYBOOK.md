@@ -76,6 +76,27 @@ first $100/month proceeds → $1,000/month.
   start from latest `origin/main`, read recent commits, and never revert
   their work; record what you shipped in EXPERIMENTS.md so they can see it.
 
+## Social video standard (Moussa, Dec 22 2026; applies to every TikTok and Instagram post)
+
+1. **Voiceover on every post.** No silent or music-only posts. A natural narrator
+   voice in the post's language (Turkish for TR posts, English otherwise), from the
+   first second. Burn in captions that follow the voice word by word: most people
+   watch muted.
+2. **Lifelike, not cartoon.** Photoreal, cinematic visuals: real gold textures,
+   macro close-ups, natural light, shallow depth of field, slow camera moves, light
+   film grain. No flat clip-art, no plastic-looking AI renders. Use the best
+   realistic model the tools offer and upscale to 1080x1920 (9:16).
+3. **Follow current trends.** Before making a post, look up what is trending this
+   week on TikTok and Reels (sounds, formats, caption styles) and borrow the format,
+   not someone's content. What works now: a hook in the first 1-2 seconds, cuts
+   every 1-2 seconds, bold kinetic captions, a trending sound kept low under the
+   voice, POV or "did you know" storytelling, satisfying gold close-ups.
+4. **Check before posting.** Watch the final export with sound: voice in sync, no
+   AI glitches (warped hands, bars or coins, garbled text), app screens are the
+   real app, no price predictions or financial advice, no fake reviews.
+5. **Credits.** Use generation credits already on the accounts; ask Moussa before
+   buying credits or a plan.
+
 ## Cadence (Moussa, Dec 18 2026)
 
 Iterations and fixes ship quickly. When the numbers or a bug show a clear

@@ -26,6 +26,11 @@ and who did it; move finished items to "Done".
 
 ### For the Mac session (needs browser + Moussa's logins)
 
+6. Daily growth loop (files in growth/loop on the Mac, outside this repo): apply the
+   "Social video standard" in growth/PLAYBOOK.md to every post from now on (voiceover
+   on all posts, lifelike visuals, current trends), add it to the loop's own
+   instructions, and redo posts already queued but not yet posted (e.g. the James Webb
+   film for 25 Dec) to that standard. Added 2026-12-22 (Moussa).
 5. claude.ai Routines: delete "Weekly iPhone Duo readiness check" (already disabled).
    - 2026-12-18 status: still disabled (last ran 14 Dec). Sessions can't delete routines; Moussa deletes it at claude.ai/code/routines.
 

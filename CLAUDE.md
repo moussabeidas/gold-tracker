@@ -61,6 +61,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Marketing numbers (TikTok @goldpricer, Instagram @goldpricerapp, App Store search) are kept by the daily growth loop, outside this repo.
 
 ## Conventions
+- Social posts (owner, 2026-12-22): every TikTok/Instagram post has a voiceover and burned-in captions, lifelike cinematic visuals (no cartoon/clip-art) and follows current trends. Full standard: "Social video standard" in growth/PLAYBOOK.md.
 - Ship fast (owner, 2026-12-18): when the data or a bug shows a clear need to change something, make the change and push it now. Don't wait for the weekly or Monday run. The guardrails in growth/PLAYBOOK.md still apply, and App Review still needs the owner's OK.
 - Event names: snake_case. Props: snake_case JSON. Timestamps: UTC.
 - Do not open a PR unless the user asks.
@@ -68,6 +69,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Sessions without git credentials commit through GitHub's web upload page, straight to main.
 
 ## Session log (newest first; one line per session)
+- 2026-12-22 (cloud project session): checked 1.2.3 (build 61 uploaded fine; karat taps guarded for iOS 17+; inclusion in the IPA unverified) and Apple (41 downloads/30d, 1 sale, first 3 App Store notification rows, likely sandbox, unverified). Added the owner's social video standard to PLAYBOOK and queued it for the Mac growth loop (AGENTS task 6).
 - 2026-12-18 to 12-22 (cloud session): attached the repo; fixed the activation drop (intro add-gold on page 2, Home add-gold card, `add_gold_open` tracking), rebased onto v1.2.3 main and merged; bumped to v1.2.4 (build 62) for CI to upload, not submitted for review. Every app-code push to main triggers a CI build and upload, so bump the build number in app.json in the same push or the upload repeats a used number (that run was cancelled). Typecheck clean, onboarding tests pass, checked in Expo web.
 - 2026-12-19 (cloud project session): my CLAUDE.md draft was already merged into main's copy by the Mac session, so dropped it; owner OK'd (a): sessions and growth runs keep merging their own changes (matches "Ship fast"). No app or backend code changed.
 - 2026-12-18 (cloud release run): widgets v2 built as v1.2.3 (build 61) and uploaded to App Store Connect (PR #74), not submitted; waits for 1.2.2 approval and the owner's OK. Whether the GoldWidget App Intents metadata (karat taps) is in the build is unverified: the CI log filters xcodebuild output and the IPA artifact could not be downloaded from the cloud session.
