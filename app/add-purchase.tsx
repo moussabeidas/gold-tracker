@@ -34,12 +34,13 @@ import { persistImage, resolveImageUri } from "@/lib/images";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSubscription } from "@/context/SubscriptionContext";
 import { track } from "@/lib/analytics";
+import { GoldButton } from "@/components/GoldButton";
+import { deviceLang } from "@/lib/onboardingCopy";
+import { KARATS, defaultKarat, defaultName, pureGrams, type GoldType } from "@/lib/goldType";
 
 const FIRST_GOLD_OFFER_KEY = "@gold_first_gold_offer_shown";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-type GoldType = "bar" | "coin";
 
 function InputField({
   label,
@@ -99,10 +100,13 @@ export default function AddPurchaseScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [type, setType] = useState<GoldType>(editing?.type ?? "bar");
+  const [type, setType] = useState<GoldType>(editing?.type ?? "jewelry");
+  const [karat, setKarat] = useState(
+    editing ? editing.karat ?? 24 : defaultKarat("jewelry", deviceLang())
+  );
   const [name, setName] = useState(editing?.name ?? "");
   const [weightGrams, setWeightGrams] = useState(
-    editing ? toDecimalText(editing.weightGrams) : ""
+    editing ? toDecimalText(editing.grossGrams ?? editing.weightGrams) : ""
   );
   const [pricePaid, setPricePaid] = useState(
     editing ? toDecimalText(editing.pricePaid, 2) : ""
@@ -116,7 +120,12 @@ export default function AddPurchaseScreen() {
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [isSaving, setIsSaving] = useState(false);
   // Set once new gold is saved: shows the "Gold added" moment.
-  const [added, setAdded] = useState<{ grams: number; first: boolean } | null>(null);
+  const [added, setAdded] = useState<{
+    name: string;
+    grams: number;
+    pure: number;
+    first: boolean;
+  } | null>(null);
   const [imageLoading, setImageLoading] = useState(false);
   const [estimate, setEstimate] = useState<{
     cost: number;
@@ -132,6 +141,18 @@ export default function AddPurchaseScreen() {
   const priceEdited = useRef(!!editing);
   const priceAutoFilled = useRef(false);
   const dateEdited = useRef(!!editing);
+  const karatEdited = useRef(!!editing);
+
+  const chooseType = (next: GoldType) => {
+    setType(next);
+    // Bars are pure gold; the rest start from the usual karat.
+    if (next === "bar" || !karatEdited.current) setKarat(defaultKarat(next, deviceLang()));
+  };
+  const chooseKarat = (next: number) => {
+    Haptics.selectionAsync();
+    karatEdited.current = true;
+    setKarat(next);
+  };
 
   const handlePriceChange = (v: string) => {
     priceEdited.current = true;
@@ -169,7 +190,7 @@ export default function AddPurchaseScreen() {
 
     const filled: string[] = [];
     if (result.type) {
-      setType(result.type);
+      chooseType(result.type);
     }
     if (result.name) {
       setName((prev) => {
@@ -211,7 +232,7 @@ export default function AddPurchaseScreen() {
       fetchGoldPriceOnDate(dateMs)
         .then((pricePerOz) => {
           if (cancelled || !pricePerOz) return;
-          const cost = (weight / TROY_OUNCE_GRAMS) * pricePerOz;
+          const cost = (pureGrams(weight, karat) / TROY_OUNCE_GRAMS) * pricePerOz;
           setEstimate({ cost, pricePerOz, date: purchaseDate });
           // Auto-fill unless the user typed their own price
           setPricePaid((prev) => {
@@ -228,7 +249,7 @@ export default function AddPurchaseScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [purchaseDate, weightGrams]);
+  }, [purchaseDate, weightGrams, karat]);
 
   const applyEstimate = () => {
     if (!estimate) return;
@@ -326,22 +347,33 @@ export default function AddPurchaseScreen() {
   };
 
   const handleSave = async () => {
-    if (!name.trim()) {
-      Alert.alert("Missing name", "Please enter a name for this purchase.");
-      return;
-    }
     const weight = parseDecimal(weightGrams);
     if (!weight || weight <= 0) {
-      Alert.alert("Invalid weight", "Please enter a valid weight in grams.");
+      Alert.alert("How much does it weigh?", "Enter the weight in grams.");
       return;
     }
-    const price = parseDecimal(pricePaid);
-    if (!price) {
-      Alert.alert("Invalid price", "Please enter what you paid.");
-      return;
-    }
+    const pure = pureGrams(weight, karat);
 
     setIsSaving(true);
+
+    // Left blank: use gold's price on the purchase date.
+    let price = parseDecimal(pricePaid);
+    if (!price) {
+      const day = parseYmd(purchaseDate);
+      const perOz = day ? await fetchGoldPriceOnDate(day.getTime()).catch(() => null) : null;
+      if (perOz) price = Math.round((pure / TROY_OUNCE_GRAMS) * perOz * 100) / 100;
+      else if (purchaseDate === toYmd(new Date()) && pricePerGram > 0) {
+        price = Math.round(pure * pricePerGram * 100) / 100;
+      }
+    }
+    if (!price) {
+      setIsSaving(false);
+      Alert.alert(
+        "What did you pay?",
+        "We couldn't look up gold's price for that date. Enter what you paid, or try again when you're online."
+      );
+      return;
+    }
 
     // Move fresh picker photos out of the volatile cache before saving
     let storedImage = imageUri;
@@ -351,8 +383,10 @@ export default function AddPurchaseScreen() {
 
     const record = {
       type,
-      name: name.trim(),
-      weightGrams: weight,
+      name: name.trim() || defaultName(type, karat),
+      weightGrams: pure,
+      grossGrams: karat < 24 ? weight : undefined,
+      karat,
       pricePaid: price,
       purchaseDate,
       imageUri: storedImage,
@@ -371,7 +405,7 @@ export default function AddPurchaseScreen() {
       router.back();
     } else {
       Keyboard.dismiss();
-      setAdded({ grams: weight, first: wasFirst });
+      setAdded({ name: record.name, grams: weight, pure, first: wasFirst });
     }
   };
 
@@ -400,14 +434,69 @@ export default function AddPurchaseScreen() {
     return (
       <GoldAdded
         title={added.first ? "Your first gold is in" : "Gold added"}
-        value={pricePerGram > 0 ? fmt(added.grams * pricePerGram, { decimals: 2 }) : null}
-        detail={`${name.trim()}, ${toDecimalText(added.grams)} g${
+        value={pricePerGram > 0 ? fmt(added.pure * pricePerGram, { decimals: 2 }) : null}
+        detail={`${added.name}, ${toDecimalText(added.grams)} g${
           pricePerGram > 0 ? ", at today's price" : ""
         }`}
         onDone={leaveAfterAdding}
       />
     );
   }
+
+  // The intro page about photos leads here, so that comes first for them.
+  const photoFirst = !!editing || from === "onboarding_scan";
+  const typedWeight = parseDecimal(weightGrams);
+  const worth =
+    typedWeight && typedWeight > 0 && pricePerGram > 0
+      ? pureGrams(typedWeight, karat) * pricePerGram
+      : null;
+
+  const photoSection = (
+    <View style={styles.photoSection}>
+      <Pressable
+        style={({ pressed }) => [
+          styles.photoButton,
+          pressed && { opacity: 0.75 },
+        ]}
+        onPress={handlePickImage}
+      >
+        {imageLoading ? (
+          <ActivityIndicator color={Colors.dark.gold} />
+        ) : imageUri ? (
+          <>
+            <Image
+              source={{ uri: resolveImageUri(imageUri) }}
+              style={styles.photoPreview}
+            />
+            <View style={styles.photoEditBadge}>
+              <Feather name="camera" size={12} color={Colors.dark.background} />
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.photoIcon}>
+              <Feather name="camera" size={28} color={Colors.dark.gold} />
+            </View>
+            <Text style={styles.photoHint}>Tap to photograph</Text>
+            <Text style={styles.photoSubhint}>your bar or coin</Text>
+          </>
+        )}
+      </Pressable>
+      {scanning ? (
+        <View style={styles.scanBanner}>
+          <ActivityIndicator size="small" color={Colors.dark.gold} />
+          <Text style={styles.scanText}>Reading your gold’s stamps…</Text>
+        </View>
+      ) : scanSummary ? (
+        <View style={styles.scanBanner}>
+          <Feather name="zap" size={13} color={Colors.dark.gold} />
+          <Text style={styles.scanText}>
+            {scanSummary} — review the details below
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -423,7 +512,7 @@ export default function AddPurchaseScreen() {
           <Text style={styles.cancelText}>Cancel</Text>
         </Pressable>
         <Text style={styles.modalTitle}>
-          {editing ? "Edit Purchase" : "Add Purchase"}
+          {editing ? "Edit gold" : "Add your gold"}
         </Text>
         <Pressable
           onPress={handleSave}
@@ -456,55 +545,12 @@ export default function AddPurchaseScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.photoSection}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.photoButton,
-              pressed && { opacity: 0.75 },
-            ]}
-            onPress={handlePickImage}
-          >
-            {imageLoading ? (
-              <ActivityIndicator color={Colors.dark.gold} />
-            ) : imageUri ? (
-              <>
-                <Image
-                  source={{ uri: resolveImageUri(imageUri) }}
-                  style={styles.photoPreview}
-                />
-                <View style={styles.photoEditBadge}>
-                  <Feather name="camera" size={12} color={Colors.dark.background} />
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={styles.photoIcon}>
-                  <Feather name="camera" size={28} color={Colors.dark.gold} />
-                </View>
-                <Text style={styles.photoHint}>Tap to photograph</Text>
-                <Text style={styles.photoSubhint}>your bar or coin</Text>
-              </>
-            )}
-          </Pressable>
-          {scanning ? (
-            <View style={styles.scanBanner}>
-              <ActivityIndicator size="small" color={Colors.dark.gold} />
-              <Text style={styles.scanText}>Reading your gold’s stamps…</Text>
-            </View>
-          ) : scanSummary ? (
-            <View style={styles.scanBanner}>
-              <Feather name="zap" size={13} color={Colors.dark.gold} />
-              <Text style={styles.scanText}>
-                {scanSummary} — review the details below
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        {photoFirst ? photoSection : null}
 
         <View style={styles.typeSection}>
           <Text style={styles.sectionLabel}>Type</Text>
           <View style={styles.typeRow}>
-            {(["bar", "coin"] as GoldType[]).map((t) => (
+            {(["jewelry", "bar", "coin"] as GoldType[]).map((t) => (
               <Pressable
                 key={t}
                 style={[
@@ -513,11 +559,11 @@ export default function AddPurchaseScreen() {
                 ]}
                 onPress={() => {
                   Haptics.selectionAsync();
-                  setType(t);
+                  chooseType(t);
                 }}
               >
                 <Feather
-                  name={t === "bar" ? "layers" : "disc"}
+                  name={t === "bar" ? "layers" : t === "coin" ? "disc" : "circle"}
                   size={16}
                   color={type === t ? Colors.dark.background : Colors.dark.textSecondary}
                 />
@@ -527,7 +573,7 @@ export default function AddPurchaseScreen() {
                     type === t && styles.typeBtnTextSelected,
                   ]}
                 >
-                  {t === "bar" ? "Gold Bar" : "Gold Coin"}
+                  {t === "bar" ? "Bar" : t === "coin" ? "Coin" : "Jewelry"}
                 </Text>
               </Pressable>
             ))}
@@ -535,26 +581,65 @@ export default function AddPurchaseScreen() {
         </View>
 
         <View style={styles.form}>
+          {type !== "bar" ? (
+            <View style={styles.inputWrapper}>
+              <Text style={styles.inputLabel}>Karat</Text>
+              <View style={styles.karatRow}>
+                {KARATS.map((k) => (
+                  <Pressable
+                    key={k}
+                    style={[styles.karatBtn, karat === k && styles.typeBtnSelected]}
+                    onPress={() => chooseKarat(k)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: karat === k }}
+                  >
+                    <Text
+                      style={[styles.typeBtnText, karat === k && styles.typeBtnTextSelected]}
+                    >
+                      {k}K
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {type === "jewelry" ? (
+                <Text style={styles.karatHint}>
+                  Look for a stamp: 916 is 22K, 875 is 21K, 750 is 18K, 585 is 14K.
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           <InputField
-            label="Name"
+            label="Weight"
+            value={weightGrams}
+            onChangeText={setWeightGrams}
+            placeholder={type === "jewelry" ? "e.g. 8" : toDecimalText(31.1, 2)}
+            keyboardType="decimal-pad"
+            suffix="grams"
+          />
+          {worth !== null ? (
+            <View style={styles.worth}>
+              <Text style={styles.worthLabel}>Worth today</Text>
+              <Text style={styles.worthValue}>{fmt(worth, { decimals: 2 })}</Text>
+            </View>
+          ) : null}
+          {!editing ? (
+            <GoldButton icon="plus" label="Add to my gold" busy={isSaving} onPress={handleSave} />
+          ) : null}
+          {photoFirst ? null : photoSection}
+          <InputField
+            label="Name (optional)"
             value={name}
             onChangeText={setName}
             placeholder={
               type === "bar"
                 ? "e.g. PAMP Suisse 1oz Bar"
-                : "e.g. American Gold Eagle 1oz"
+                : type === "coin"
+                  ? "e.g. American Gold Eagle 1oz"
+                  : "e.g. Wedding ring"
             }
           />
           <InputField
-            label="Weight"
-            value={weightGrams}
-            onChangeText={setWeightGrams}
-            placeholder={toDecimalText(31.1, 2)}
-            keyboardType="decimal-pad"
-            suffix="grams"
-          />
-          <InputField
-            label="Price Paid (USD)"
+            label="Price paid in USD (optional)"
             value={pricePaid}
             onChangeText={handlePriceChange}
             selectOnFocus
@@ -853,6 +938,42 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.surfaceElevated,
     borderWidth: 1,
     borderColor: Colors.dark.border,
+  },
+  karatRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  karatBtn: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.dark.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.dark.border,
+  },
+  karatHint: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontFamily: "Inter_400Regular",
+    color: Colors.dark.textSecondary,
+  },
+  worth: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  worthLabel: {
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: Colors.dark.textSecondary,
+  },
+  worthValue: {
+    fontSize: 28,
+    fontFamily: "Inter_700Bold",
+    color: Colors.dark.gold,
+    fontVariant: ["tabular-nums"],
   },
   typeBtnSelected: {
     backgroundColor: Colors.dark.gold,

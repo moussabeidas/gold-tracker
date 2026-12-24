@@ -70,6 +70,8 @@ function PurchaseCard({
   const { fmt } = useCurrency();
   const weightOz = (item.weightGrams / TROY_OUNCE_GRAMS).toFixed(4);
   const displayImage = resolveImageUri(item.imageUri);
+  const grams = item.grossGrams ?? item.weightGrams;
+  const belowPure = !!item.karat && item.karat < 24;
 
   const handleEdit = () => {
     Haptics.selectionAsync();
@@ -87,12 +89,14 @@ function PurchaseCard({
           {displayImage ? (
             <Image source={{ uri: displayImage }} style={styles.cardImage} />
           ) : (
-            <GoldPiece type={item.type} weight={`${item.weightGrams}g`} />
+            <GoldPiece type={item.type} weight={`${grams}g`} karat={item.karat} />
           )}
           <View style={styles.cardInfo}>
             <Text style={styles.cardName} numberOfLines={1}>{item.name}</Text>
             <Text style={styles.cardMeta}>
-              {item.weightGrams}g · {weightOz} oz
+              {belowPure
+                ? `${grams}g · ${item.karat}K · ${item.weightGrams.toFixed(2)}g pure gold`
+                : `${grams}g · ${weightOz} oz`}
             </Text>
             <Text style={styles.cardDate}>{formattedDate}</Text>
           </View>
@@ -333,7 +337,7 @@ export default function PortfolioScreen() {
           </View>
           <Text style={styles.emptyTitle}>What's your gold worth?</Text>
           <Text style={styles.emptySubtitle}>
-            Add your first bar or coin and watch its value move with the market.
+            Add a ring, chain, bar or coin. All you need is its weight.
           </Text>
           <GoldButton
             label="Add your gold"

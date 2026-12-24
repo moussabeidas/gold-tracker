@@ -10,12 +10,18 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { track, flush } from "@/lib/analytics";
 import { acqProps } from "@/lib/acquisition";
+import type { GoldType } from "@/lib/goldType";
 
 export interface GoldPurchase {
   id: string;
-  type: "bar" | "coin";
+  type: GoldType;
   name: string;
+  /** Grams of pure gold: every value, chart, alert and widget uses this. */
   weightGrams: number;
+  /** What it weighs on a scale, when that isn't all gold (below 24K). */
+  grossGrams?: number;
+  /** Missing on gold saved before 1.2.5, which was counted as pure. */
+  karat?: number;
   pricePaid: number;
   purchaseDate: string;
   imageUri?: string;
@@ -108,7 +114,11 @@ export function PortfolioProvider({
       });
       // Flushed immediately: the referral program's server-side check
       // requires this event before a redeemed code counts.
-      track("gold_added", { type: purchase.type, ...acqProps() });
+      track("gold_added", {
+        type: purchase.type,
+        karat: purchase.karat ?? 24,
+        ...acqProps(),
+      });
       flush().catch(() => {});
     },
     [persist]
