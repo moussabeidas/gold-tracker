@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gold Pricer",
     "slug": "gold-tracker",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "goldtracker",
@@ -17,7 +17,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.mbeidas.goldtracker",
-      "buildNumber": "62",
+      "buildNumber": "63",
       "supportsTablet": false,
       "requireFullScreen": false,
       "infoPlist": {
