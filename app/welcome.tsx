@@ -22,7 +22,7 @@ import {
 import { track } from "@/lib/analytics";
 import { ACQ_SOURCES, loadAcqSource, saveAcqSource, type AcqSource } from "@/lib/acquisition";
 import { markOnboardingComplete } from "@/lib/onboarding";
-import { shouldOfferPro, type OnboardingExit as Exit } from "@/lib/onboardingDecision";
+import { shouldOfferPro, shouldOpenAddGold, type OnboardingExit as Exit } from "@/lib/onboardingDecision";
 import { ONBOARDING_COPY, deviceLang } from "@/lib/onboardingCopy";
 import {
   DemoScan,
@@ -102,12 +102,19 @@ export default function WelcomeScreen() {
     await markOnboardingComplete();
     router.back();
     const next = (fn: () => void) => setTimeout(fn, 400);
-    if (action === "add_gold") {
+    if (shouldOpenAddGold(mode, action)) {
       // The Pro offer follows their first saved gold (see add-purchase).
       next(() =>
         router.push({
           pathname: "/add-purchase",
-          params: { from: PAGE_ORDER[mode][step] === SCAN_PAGE ? "onboarding_scan" : "onboarding_end" },
+          params: {
+            from:
+              action === "skip"
+                ? "onboarding_skip"
+                : PAGE_ORDER[mode][step] === SCAN_PAGE
+                  ? "onboarding_scan"
+                  : "onboarding_end",
+          },
         })
       );
     } else if (action === "alert_settings") {
