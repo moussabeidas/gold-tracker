@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import {
   INSTALL_KEY, INTRO_DONE_KEY, TOUR_SEEN_KEY,
-  classifyInstall, decideOnboarding, shouldOfferPro,
+  classifyInstall, decideOnboarding, shouldOfferPro, shouldOpenAddGold,
 } from "../lib/onboardingDecision";
 
 type Store = Map<string, string>;
@@ -71,9 +71,12 @@ ok("Pro members never get the Pro offer from intro or tour, any exit", () => {
       assert.equal(shouldOfferPro(mode, exit, true), false, `${mode}/${exit}`);
 });
 
-ok("new free user: intro ends on the offer (finish or skip); add-gold path defers it", () => {
+ok("new free user: finishing the intro shows the offer; skipping opens add-gold instead", () => {
   assert.equal(shouldOfferPro("intro", "explore", false), true);
-  assert.equal(shouldOfferPro("intro", "skip", false), true);
+  assert.equal(shouldOfferPro("intro", "skip", false), false);
+  assert.equal(shouldOpenAddGold("intro", "skip"), true);
+  assert.equal(shouldOpenAddGold("intro", "explore"), false);
+  assert.equal(shouldOpenAddGold("tour", "skip"), false);
   assert.equal(shouldOfferPro("intro", "add_gold", false), false);
 });
 
