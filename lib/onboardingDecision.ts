@@ -41,8 +41,8 @@ export type OnboardingExit =
 
 /**
  * The Pro offer after leaving the intro/tour: never for Pro members. The
- * new-user intro ends on it (finished or skipped, as before) unless they
- * chose to add gold, which leads to its own offer after saving. The tour
+ * new-user intro ends on it when finished. Adding gold, or skipping (which
+ * opens the add-gold form), leads to its own offer after saving. The tour
  * shows it only when asked.
  */
 export function shouldOfferPro(
@@ -52,5 +52,10 @@ export function shouldOfferPro(
 ): boolean {
   if (isPro) return false;
   if (exit === "see_pro") return true;
-  return mode === "intro" && (exit === "explore" || exit === "skip");
+  return mode === "intro" && exit === "explore";
+}
+
+/** New users who skip the intro land on the add-gold form, not a sales page. */
+export function shouldOpenAddGold(mode: "intro" | "tour", exit: OnboardingExit): boolean {
+  return exit === "add_gold" || (mode === "intro" && exit === "skip");
 }

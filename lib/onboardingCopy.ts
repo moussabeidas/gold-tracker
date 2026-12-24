@@ -107,7 +107,7 @@ const en: OnboardingCopy = {
   perGram: "per gram",
   scanTitle: "Snap it. We read it.",
   scanBody:
-    "Photograph a bar or coin and the details fill in. We look up gold's price on the day you bought, so you see your real gain. No account needed.",
+    "Photograph a bar or coin and the details fill in. For jewelry, pick the karat and type the weight. You see what it's worth right away. No account needed.",
   alertsTitle: "Never miss a move",
   alertsBody: "A ping when gold rallies or drops, and a morning brief with the price and the news.",
   turnOnAlerts: "Turn on alerts",
@@ -129,7 +129,7 @@ const en: OnboardingCopy = {
   proHaveNote: "Everything is unlocked. Thanks for supporting Gold Pricer.",
   addFirstGold: "Add my first gold",
   homeAddTitle: "What's your gold worth?",
-  homeAddBody: "Add a bar or coin and see what it's worth at today's price.",
+  homeAddBody: "Add a ring, chain, bar or coin and see what it's worth at today's price.",
   exploreFirst: "Explore first",
   seePro: "See Pro plans",
   demo: {
@@ -178,7 +178,7 @@ const tr: OnboardingCopy = {
   perGram: "gram başına",
   scanTitle: "Fotoğrafını çekin, biz okuyalım.",
   scanBody:
-    "Külçe ya da sikkenin fotoğrafını çekin, bilgiler kendiliğinden dolsun. Aldığınız günün altın fiyatını bulur, gerçek kazancınızı gösteririz. Hesap gerekmez.",
+    "Külçe ya da sikkenin fotoğrafını çekin, bilgiler kendiliğinden dolsun. Takı için ayarı seçip gramını yazın, değerini hemen görün. Hesap gerekmez.",
   alertsTitle: "Hiçbir hareketi kaçırmayın",
   alertsBody: "Altın yükseldiğinde ya da düştüğünde bildirim, sabahları da fiyat ve haberlerle kısa bir özet.",
   turnOnAlerts: "Bildirimleri aç",
@@ -200,7 +200,7 @@ const tr: OnboardingCopy = {
   proHaveNote: "Tüm özellikler açık. Gold Pricer'ı desteklediğiniz için teşekkürler.",
   addFirstGold: "İlk altınımı ekle",
   homeAddTitle: "Altınınız bugün ne kadar eder?",
-  homeAddBody: "Bir külçe ya da altın para ekleyin, bugünkü fiyatla değerini görün.",
+  homeAddBody: "Bir yüzük, zincir, külçe ya da altın para ekleyin, bugünkü fiyatla değerini görün.",
   exploreFirst: "Önce keşfet",
   seePro: "Pro planlarını gör",
   demo: {
@@ -249,7 +249,7 @@ const hi: OnboardingCopy = {
   perGram: "प्रति ग्राम",
   scanTitle: "फ़ोटो लें, हम पढ़ लेंगे।",
   scanBody:
-    "छड़ या सिक्के की फ़ोटो लें और जानकारी अपने-आप भर जाएगी। हम ख़रीद के दिन की सोने की कीमत ढूँढकर आपका असली मुनाफ़ा दिखाते हैं। किसी अकाउंट की ज़रूरत नहीं।",
+    "छड़ या सिक्के की फ़ोटो लें और जानकारी अपने-आप भर जाएगी। गहनों के लिए कैरेट चुनें और वज़न लिखें, कीमत तुरंत दिखेगी। किसी अकाउंट की ज़रूरत नहीं।",
   alertsTitle: "कोई भी हलचल न चूकें",
   alertsBody: "सोना चढ़े या गिरे तो सूचना, और हर सुबह कीमत और ख़बरों के साथ एक छोटा ब्रीफ़।",
   turnOnAlerts: "अलर्ट चालू करें",
@@ -271,7 +271,7 @@ const hi: OnboardingCopy = {
   proHaveNote: "सब कुछ अनलॉक है। Gold Pricer का साथ देने के लिए धन्यवाद।",
   addFirstGold: "अपना पहला सोना जोड़ें",
   homeAddTitle: "आपके सोने की कीमत कितनी है?",
-  homeAddBody: "बार या सिक्का जोड़ें और आज के भाव पर उसकी कीमत देखें।",
+  homeAddBody: "अंगूठी, चेन, बार या सिक्का जोड़ें और आज के भाव पर उसकी कीमत देखें।",
   exploreFirst: "पहले देखें",
   seePro: "Pro प्लान देखें",
   demo: {
