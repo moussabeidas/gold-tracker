@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import Colors, { GOLD_FILL } from "@/constants/colors";
+import type { GoldType } from "@/lib/goldType";
 
 /** A little minted coin stamped with its karat. */
 export function KaratCoin({ label, size = 42 }: { label: string; size?: number }) {
@@ -25,11 +26,19 @@ export function KaratCoin({ label, size = 42 }: { label: string; size?: number }
 }
 
 /** Stands in for a holding that has no photo. */
-export function GoldPiece({ type, weight }: { type: "bar" | "coin"; weight: string }) {
+export function GoldPiece({
+  type,
+  weight,
+  karat,
+}: {
+  type: GoldType;
+  weight: string;
+  karat?: number;
+}) {
   return (
     <View style={styles.tile}>
-      {type === "coin" ? (
-        <KaratCoin label="Au" size={44} />
+      {type !== "bar" ? (
+        <KaratCoin label={type === "jewelry" ? `${karat ?? 24}K` : "Au"} size={44} />
       ) : (
         <LinearGradient
           colors={GOLD_FILL}
