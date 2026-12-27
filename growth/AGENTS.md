@@ -31,6 +31,7 @@ and who did it; move finished items to "Done".
    on all posts, lifelike visuals, current trends), add it to the loop's own
    instructions, and redo posts already queued but not yet posted (e.g. the James Webb
    film for 25 Dec) to that standard. Added 2026-12-22 (Moussa).
+7. URGENT, website down (2026-12-27): goldpricer.app shows "This Connection Is Not Secure / does not support HTTPS" in Safari (.app needs HTTPS, so the site is unusable). Repo side is fine (Pages deploys succeed, docs/CNAME = goldpricer.app). Fix: GitHub repo Settings > Pages > Custom domain: Remove, re-enter goldpricer.app, Save; wait for "DNS check successful" and the certificate, then tick Enforce HTTPS. If the DNS check fails, at the domain registrar keep only A @ 185.199.108.153 / .109.153 / .110.153 / .111.153 and CNAME www -> moussabeidas.github.io, and confirm the domain has not expired. Show Moussa before saving DNS changes.
 5. claude.ai Routines: delete "Weekly iPhone Duo readiness check" (already disabled).
    - 2026-12-18 status: still disabled (last ran 14 Dec). Sessions can't delete routines; Moussa deletes it at claude.ai/code/routines.
 
