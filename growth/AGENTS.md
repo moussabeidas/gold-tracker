@@ -31,7 +31,7 @@ and who did it; move finished items to "Done".
    on all posts, lifelike visuals, current trends), add it to the loop's own
    instructions, and redo posts already queued but not yet posted (e.g. the James Webb
    film for 25 Dec) to that standard. Added 2026-12-22 (Moussa).
-7. URGENT, website down (since 2026-12-22): Namecheap suspended goldpricer.app because the registrant contact email was never verified (nameservers failed-whois-verification.namecheap.com / verify-contact-details.namecheap.com; checked 27 Dec). Only Moussa can fix it: click the link in Namecheap's "verify your contact information" email (check spam), or sign in at namecheap.com, open Domain List and resend it, and make sure the registrant email is one he reads. Namecheap then restores the DNS. Afterwards check https://goldpricer.app loads, and only if HTTPS still fails, look at GitHub repo Settings > Pages. Do NOT remove or re-add the custom domain before the DNS is back.
+7. DONE 2026-12-27: goldpricer.app is back (Namecheap had suspended the domain over an unverified contact email; Moussa verified it). See CLAUDE.md 4a.
 5. claude.ai Routines: delete "Weekly iPhone Duo readiness check" (already disabled).
    - 2026-12-18 status: still disabled (last ran 14 Dec). Sessions can't delete routines; Moussa deletes it at claude.ai/code/routines.
 
