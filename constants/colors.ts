@@ -26,6 +26,11 @@ const Colors = {
     negative: "#FF5A4F",
     negativeBackground: "rgba(255, 90, 79, 0.12)",
     tint: gold,
+    // On the Gold and Portfolio scenes, where text sits on sky, sand and glass
+    dim: "rgba(250, 244, 228, 0.78)",
+    goldBright: "#F1CD6B",
+    up: "#63E58A",
+    down: "#FF8B7E",
     tabIconDefault: "rgba(250,244,228,0.4)",
     tabIconSelected: gold,
   },
@@ -33,10 +38,12 @@ const Colors = {
 
 /** Minted-gold fill, for buttons and gold pieces. */
 export const GOLD_FILL = ["#FFF0AD", "#EFC657", "#C08E22"] as const;
-/** Dark gold fill, for the cards that matter most. */
-export const CARD_FILL = ["#3B2F12", "#1F190D", "#15120C"] as const;
 
 /** Headline face: a close match for the website's, and already on every iPhone. */
-export const DISPLAY_FONT = Platform.OS === "ios" ? "Optima-Regular" : "Inter_600SemiBold";
+export const DISPLAY_FONT = Platform.select({
+  ios: "Optima-Regular",
+  web: "Optima, Inter_600SemiBold",
+  default: "Inter_600SemiBold",
+});
 
 export default Colors;
