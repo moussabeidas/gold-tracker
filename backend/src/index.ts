@@ -21,6 +21,7 @@ import {
   setUserCountry,
   touchDevice,
   setDeviceCountry,
+  notificationEnvironment,
 } from "./db.js";
 import { clientIp, lookupCountry } from "./geo.js";
 import {
@@ -281,8 +282,8 @@ app.post("/v1/appstore/notifications", async (c) => {
 
   db.prepare(
     `INSERT INTO subscription_events
-       (id, notification_type, subtype, product_id, original_transaction_id, raw_payload, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+       (id, notification_type, subtype, product_id, original_transaction_id, raw_payload, environment, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     randomUUID(),
     notificationType,
@@ -290,6 +291,7 @@ app.post("/v1/appstore/notifications", async (c) => {
     productId,
     originalTxId,
     signedPayload,
+    notificationEnvironment(signedPayload) ?? "Unknown",
     Date.now()
   );
 

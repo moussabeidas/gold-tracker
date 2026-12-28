@@ -66,12 +66,40 @@ CREATE TABLE IF NOT EXISTS subscription_events (
 for (const ddl of [
   "ALTER TABLE users ADD COLUMN country TEXT",
   "ALTER TABLE events ADD COLUMN device_id TEXT",
+  "ALTER TABLE subscription_events ADD COLUMN environment TEXT",
 ]) {
   try {
     db.exec(ddl);
   } catch {
     // column already exists
   }
+}
+
+/** "Production" or "Sandbox" (TestFlight and test purchases), from Apple's signed payload. */
+export function notificationEnvironment(signedPayload: string): string | null {
+  try {
+    const payload = JSON.parse(
+      Buffer.from(signedPayload.split(".")[1], "base64url").toString("utf8")
+    );
+    const env =
+      payload?.data?.environment ??
+      payload?.summary?.environment ??
+      payload?.externalPurchaseToken?.environment;
+    return typeof env === "string" ? env : null;
+  } catch {
+    return null;
+  }
+}
+
+// Rows stored before the environment column existed: read it from the raw
+// payload. Unreadable ones become "Unknown" so they are only tried once.
+for (const row of db
+  .prepare("SELECT id, raw_payload FROM subscription_events WHERE environment IS NULL")
+  .all() as { id: string; raw_payload: string }[]) {
+  db.prepare("UPDATE subscription_events SET environment = ? WHERE id = ?").run(
+    notificationEnvironment(row.raw_payload) ?? "Unknown",
+    row.id
+  );
 }
 
 // One row per app install (random id, no personal data). Most people

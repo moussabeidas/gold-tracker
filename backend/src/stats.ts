@@ -97,13 +97,18 @@ export function computeStats() {
     )
     .all() as { code: string; name: string; n: number }[];
 
-  // Subscription activity from App Store Server Notifications.
-  const subEvents = db
-    .prepare(
-      `SELECT notification_type, COUNT(*) AS n FROM subscription_events
-       WHERE created_at > ? GROUP BY notification_type ORDER BY n DESC`
-    )
-    .all(now - 30 * DAY) as { notification_type: string | null; n: number }[];
+  // Subscription activity from App Store Server Notifications. Sandbox rows
+  // (TestFlight and test purchases) are not revenue, so they are kept apart.
+  const subEventsWhere = (condition: string) =>
+    db
+      .prepare(
+        `SELECT notification_type, COUNT(*) AS n FROM subscription_events
+         WHERE created_at > ? AND ${condition}
+         GROUP BY notification_type ORDER BY n DESC`
+      )
+      .all(now - 30 * DAY) as { notification_type: string | null; n: number }[];
+  const subEvents = subEventsWhere("COALESCE(environment, '') != 'Sandbox'");
+  const testSubEvents = subEventsWhere("environment = 'Sandbox'");
 
   // Experiment 8: "Where did you hear about Gold Pricer?" Each person's
   // latest answer in the last 30 days, and per source how many of them
@@ -270,6 +275,7 @@ export function computeStats() {
     topEvents,
     topReferrers,
     subEvents,
+    testSubEvents,
     portfolio: {
       holders: portfolio.holders,
       grams: Math.round(portfolio.grams * 100) / 100,

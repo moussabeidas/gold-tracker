@@ -27,7 +27,7 @@ The backend is SQLite with these tables:
 - users(id, apple_sub, email, first_name, last_name, invite_code, referred_by, plan, created_at, last_seen_at) — timestamps are epoch milliseconds; plan is 'free' | 'tracker_monthly' | 'tracker_annual' | 'lifetime'
 - referrals(id, referrer_id, referee_id, status, created_at)
 - events(id, user_id, name, props, created_at) — analytics events; key names: app_open, gold_added, paywall_view, subscribe_success, share_price, referral_share, auth, referral_redeemed
-- subscription_events(id, notification_type, subtype, product_id, original_transaction_id, created_at) — from App Store Server Notifications
+- subscription_events(id, notification_type, subtype, product_id, original_transaction_id, environment, created_at) — environment is Production, Sandbox (TestFlight and test purchases, never revenue) or Unknown; from App Store Server Notifications
 
 Use your tools to answer with real data, not guesses. Prefer get_stats for overview questions and query_database for anything specific. When asked to change something, confirm what you changed. Money context: Pro pricing is $4.99/month, $29.99/year, $79.99 lifetime; free tier is 2 portfolio slots; the referral program grants +1 slot per verified referral and 6 months of Pro at 10.
 
