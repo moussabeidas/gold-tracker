@@ -85,7 +85,7 @@ function InputField({
 
 export default function AddPurchaseScreen() {
   const insets = useSafeAreaInsets();
-  const { addPurchase, updatePurchase, purchases } = usePortfolio();
+  const { addPurchase, updatePurchase, removePurchase, purchases } = usePortfolio();
   const { isPro } = useSubscription();
   const { pricePerGram } = useGoldPrice();
   const { fmt } = useCurrency();
@@ -428,6 +428,22 @@ export default function AddPurchaseScreen() {
     }
   };
 
+  const handleRemove = () => {
+    if (!editing) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert(`Remove ${editing.name}?`, "It will be taken out of your portfolio.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: async () => {
+          await removePurchase(editing.id);
+          router.back();
+        },
+      },
+    ]);
+  };
+
   const topPad = useModalTop();
 
   if (added) {
@@ -696,6 +712,15 @@ export default function AddPurchaseScreen() {
             onChangeText={setNotes}
             placeholder="e.g. Bought from local dealer"
           />
+          {editing ? (
+            <Pressable
+              onPress={handleRemove}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.remove, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.removeText}>Remove from portfolio</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -747,6 +772,16 @@ export default function AddPurchaseScreen() {
 }
 
 const styles = StyleSheet.create({
+  remove: {
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removeText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.dark.down,
+  },
   flex: {
     flex: 1,
     backgroundColor: Colors.dark.background,
