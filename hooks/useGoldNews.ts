@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 
 import { fetchCuratedNews } from "@/lib/api";
 import { fetchNews, type NewsStory } from "@/lib/marketData";
-import { GOLD_NEWS } from "@/data/news";
 import type { NewsArticle } from "@/components/NewsItem";
 
 const TTL_MS = 10 * 60_000;
@@ -37,10 +36,7 @@ function relativeTime(ms: number): string {
 }
 
 export function useGoldNews() {
-  const [articles, setArticles] = useState<NewsArticle[]>(
-    cache?.articles ?? GOLD_NEWS
-  );
-  const [isLive, setIsLive] = useState(!!cache);
+  const [articles, setArticles] = useState<NewsArticle[]>(cache?.articles ?? []);
 
   useEffect(() => {
     if (cache && Date.now() - cache.at < TTL_MS) return;
@@ -75,9 +71,7 @@ export function useGoldNews() {
         .sort((a, b) => b.publishedAt - a.publishedAt)
         .slice(0, 8);
 
-      // Never pad with off-topic stories, but do surface whatever real
-      // headlines arrived — topped up with the bundled gold articles so
-      // the section always has substance.
+      // Only real, on-topic stories, however few. With none, there's no News.
       if (onTopic.length === 0) return;
 
       const mapped: NewsArticle[] = onTopic.map((s) => ({
@@ -88,16 +82,13 @@ export function useGoldNews() {
         url: s.url,
         thumbnailUrl: s.thumbnailUrl ?? undefined,
       }));
-      const topUp = GOLD_NEWS.slice(0, Math.max(0, 5 - mapped.length));
-      const combined = [...mapped, ...topUp];
-      cache = { at: Date.now(), articles: combined };
-      setArticles(combined);
-      setIsLive(true);
+      cache = { at: Date.now(), articles: mapped };
+      setArticles(mapped);
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return { articles, isLive };
+  return { articles };
 }
