@@ -13,11 +13,11 @@ import Colors from "@/constants/colors";
 function NativeTabLayout() {
   return (
     <NativeTabs tintColor={Colors.dark.gold}>
-      <NativeTabs.Trigger name="index">
+      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: "chart.line.uptrend.xyaxis", selected: "chart.line.uptrend.xyaxis" }} />
         <NativeTabs.Trigger.Label>Gold</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="portfolio">
+      <NativeTabs.Trigger name="portfolio" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} />
         <NativeTabs.Trigger.Label>Portfolio</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
