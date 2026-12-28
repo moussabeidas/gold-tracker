@@ -72,19 +72,22 @@ export function RollingNumber({
   size,
   maxWidth,
   color = Colors.dark.text,
+  font = "Inter_700Bold",
   instant = false,
 }: {
   text: string;
   size: number;
   maxWidth?: number;
   color?: string;
+  /** Its digits must all be equally wide, as Inter's and Optima's are */
+  font?: string;
   /** Jump instead of rolling, e.g. while a finger is dragging the value */
   instant?: boolean;
 }) {
   const fitted = maxWidth ? Math.min(size, maxWidth / widthOf(text)) : size;
   const fontSize = Math.floor(fitted * 2) / 2;
   const height = Math.round(fontSize * 1.2);
-  const style = { ...figure, fontSize, lineHeight: height, color };
+  const style = { ...figure, fontFamily: font, fontSize, lineHeight: height, color };
 
   // Digits each get a column; everything between them stays in one piece, so
   // a symbol such as "AED" is never pulled apart.
@@ -114,7 +117,6 @@ export function RollingNumber({
 }
 
 const figure = {
-  fontFamily: "Inter_700Bold",
   fontVariant: ["tabular-nums" as const],
   letterSpacing: -0.5,
 };

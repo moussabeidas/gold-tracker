@@ -1,15 +1,20 @@
-import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
-  useSharedValue,
+  Easing,
   useAnimatedStyle,
-  withSpring,
+  useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
-import Colors from "@/constants/colors";
-import { TimeRange } from "@/hooks/useGoldData";
 import * as Haptics from "expo-haptics";
 
+import Colors from "@/constants/colors";
+import { Glass } from "@/components/Glass";
+import { Txt } from "@/components/Txt";
+import type { TimeRange } from "@/hooks/useGoldData";
+
 const RANGES: TimeRange[] = ["1D", "1W", "1M", "3M", "6M", "1Y", "5Y"];
+const PAD = 4;
 
 interface TimeRangeSelectorProps {
   selected: TimeRange;
@@ -17,98 +22,68 @@ interface TimeRangeSelectorProps {
 }
 
 export function TimeRangeSelector({ selected, onSelect }: TimeRangeSelectorProps) {
-  const [trackWidth, setTrackWidth] = useState(0);
-  const slotWidth = trackWidth / RANGES.length;
-  const position = useSharedValue(RANGES.indexOf(selected));
+  const [width, setWidth] = useState(0);
+  const slot = Math.max(width - PAD * 2, 0) / RANGES.length;
+  const index = RANGES.indexOf(selected);
+  const at = useSharedValue(index);
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    setTrackWidth(e.nativeEvent.layout.width);
-  };
+  useEffect(() => {
+    at.value = withTiming(index, { duration: 280, easing: Easing.bezier(0.23, 1, 0.32, 1) });
+  }, [at, index]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: withSpring(position.value * slotWidth, {
-          damping: 18,
-          stiffness: 220,
-        }),
-      },
-    ],
-  }));
-
-  const handleSelect = (range: TimeRange, index: number) => {
-    Haptics.selectionAsync();
-    position.value = index;
-    onSelect(range);
-  };
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * slot }] }));
 
   return (
-    <View style={styles.container} onLayout={onLayout}>
-      {slotWidth > 0 && (
-        <Animated.View
-          style={[styles.pill, { width: slotWidth - 4 }, pillStyle]}
-        />
-      )}
-      {RANGES.map((range, i) => {
-        const isSelected = range === selected;
-        return (
-          <Pressable
-            key={range}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && !isSelected && styles.buttonPressed,
-            ]}
-            onPress={() => handleSelect(range, i)}
-          >
-            <Text
-              style={[
-                styles.label,
-                isSelected ? styles.labelSelected : styles.labelDefault,
-              ]}
+    <Glass round style={styles.track} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {slot > 0 && <Animated.View style={[styles.thumb, { width: slot }, thumb]} />}
+      <View style={styles.row} accessibilityRole="tablist">
+        {RANGES.map((range) => {
+          const on = range === selected;
+          return (
+            <Pressable
+              key={range}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={({ pressed }) => [styles.slot, pressed && !on && styles.pressed]}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onSelect(range);
+              }}
             >
-              {range}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+              <Txt size="small" strong={on} color={on ? Colors.dark.ink : undefined}>
+                {range}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  track: {
+    height: 48,
+  },
+  row: {
+    flex: 1,
     flexDirection: "row",
-    marginHorizontal: 16,
-    marginVertical: 8,
-    position: "relative",
+    padding: PAD,
   },
-  pill: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 2,
-    borderRadius: 9,
-    backgroundColor: Colors.dark.surfaceElevated,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(233,198,92,0.32)",
-  },
-  button: {
+  slot: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 8,
-    borderRadius: 9,
+    justifyContent: "center",
   },
-  buttonPressed: {
+  pressed: {
     opacity: 0.6,
   },
-  label: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-  },
-  labelSelected: {
-    color: Colors.dark.gold,
-  },
-  labelDefault: {
-    color: Colors.dark.textSecondary,
+  thumb: {
+    position: "absolute",
+    top: PAD,
+    left: PAD,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.dark.goldBright,
   },
 });
