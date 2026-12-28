@@ -37,6 +37,8 @@ first $100/month proceeds → $1,000/month.
   browser). First read, 30 days to Dec 16: first-time downloads from App
   Store Search 20, websites 10, other apps 9 (ChatGPT 7), Browse 1; the one
   sale (Pro Lifetime, UAE, Dec 12) came through App Store Search.
+- **Revenue = Apple's sales report.** `subscribe_success` and subscription
+  events include TestFlight test purchases (a plan renewing daily is a test).
 - **Tag every link we place** (since Dec 18): links to the site end with
   `?ref=<place>` (e.g. `goldpricer.app/?ref=ig`); the site then tags its
   App Store buttons `ct=web_<place>`. Direct App Store links use a campaign
@@ -108,6 +110,11 @@ Mac session), after a quick OK.
 
 ## The loop (each run)
 
+0. **Access check**: `gh api repos/moussabeidas/gold-tracker --jq .full_name`,
+   `git push --dry-run origin HEAD`, and `/v1/admin/stats`. If GitHub is
+   refused, notify Moussa (the repo must be attached to the routine), still
+   measure, commit locally and send him the work as a patch file. Don't look
+   for a way around the refusal.
 1. **Orient**: read these four files; `git log --oneline -15 origin/main`.
 2. **Health first**: CI status of the latest build; App Store blockers
    (agreements, rejected builds). A blocker outranks any experiment —
@@ -115,7 +122,9 @@ Mac session), after a quick OK.
 3. **Measure**: pull both endpoints; append a row to METRICS.md.
 4. **Evaluate**: for each experiment marked `running`, compare against its
    success criterion. Only judge after it has been live ≥7 days or has
-   enough data (see LEARNINGS on sample size). Mark kept / reverted /
+   enough data (see LEARNINGS on sample size). First confirm its version is
+   live: its own new events appear from new installs. If it isn't, getting it
+   released outranks building the next one. Mark kept / reverted /
    inconclusive with the numbers.
 5. **Decide**: pick the next experiment from the backlog below — the
    biggest expected effect on the north star at the leakiest funnel step,
@@ -137,7 +146,7 @@ unless Monday's run was blocked, in which case do Monday's job.
 
 1. ~~Free trial on Pro Annual~~ — live since Dec 17 2026 (experiment 7).
    Remind Moussa to renew the offer a month before it ends on Feb 28 2030.
-2. Record app build on every analytics event (send `appBuild` from the app,
+2. **Next to build:** record app build on every analytics event (send `appBuild` from the app,
    store it in `events`) so experiments can be attributed by build.
 3. Paywall: social proof / price anchoring (e.g. show the per-month price
    of Annual first, savings vs monthly) — A/B only once traffic allows.

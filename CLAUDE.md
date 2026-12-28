@@ -70,6 +70,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Sessions without git credentials commit through GitHub's web upload page, straight to main.
 
 ## Session log (newest first; one line per session)
+- 2026-12-28 (Monday growth run): no GitHub access in the session, so nothing was pushed or shipped from it and CI was not checked. 17 downloads Dec 20-26 (21 the week before), 0 sales, 0 of 28 new installs added gold. The subscription events since 19 Dec are one TestFlight account (annual plan renewing daily), not revenue; wrote a backend fix that separates them (`testSubEvents`). No `acquisition_source` events yet, so v1.2.2 is probably not live (unverified).
 - 2026-12-27 (Mac session): goldpricer.app is back. Moussa verified the Namecheap contact email, DNS returned to GitHub Pages, all pages, http and www checked over HTTPS; closed 4a and AGENTS task 7.
 - 2026-12-27 (Mac session): found the real cause of the goldpricer.app outage, Namecheap's contact-verification suspension (since 22 Dec), not GitHub Pages; corrected 4a and AGENTS task 7; waiting for Moussa to verify the email.
 - 2026-12-27 (cloud project session): diagnosed goldpricer.app outage from the owner's screenshot (no HTTPS certificate); this session cannot reach the site, GitHub Pages settings API or a browser; queued the fix for the Mac session (AGENTS task 7).

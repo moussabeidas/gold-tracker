@@ -65,3 +65,17 @@ have been turned into playbook rules and no longer need the story.
 - With ~10 paywall views a week, an A/B test can't reach significance for
   months. Until traffic grows, run one change at a time and compare
   week-over-week, noting confounders (releases, ad changes, holidays).
+- **Test purchases looked like subscribers (Dec 28, 2026).** The dashboard
+  showed 2 subscribers and 8 renewals; Apple showed no new sale. One account's
+  annual plan was renewing every day, which is how TestFlight behaves. Rule:
+  Apple's sales report decides what is revenue. The backend fix separates
+  sandbox rows as `testSubEvents`; `subscribe_success` from the app still
+  includes TestFlight.
+- **A run without GitHub access (Dec 28, 2026).** The repo could be cloned, but
+  `gh api` and `git push` returned 403 because it was not attached to the
+  session. Nothing could ship and CI could not be read. Rule: test GitHub and
+  the dashboard before anything else (playbook, step 0).
+- **Built is not released.** Experiments 8–10 were built Dec 18–24, but the
+  data shows no sign of them reaching new users by Dec 28. Rule: check for a
+  version's own new events before judging it, and don't stack more builds
+  behind an unreleased one.
