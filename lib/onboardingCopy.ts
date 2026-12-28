@@ -128,8 +128,8 @@ const en: OnboardingCopy = {
   proFreeNote: "Free includes 2 holdings. Invite 10 friends for 6 months of Pro.",
   proHaveNote: "Everything is unlocked. Thanks for supporting Gold Pricer.",
   addFirstGold: "Add my first gold",
-  homeAddTitle: "What's your gold worth?",
-  homeAddBody: "Add a ring, chain, bar or coin and see what it's worth at today's price.",
+  homeAddTitle: "What's yours worth?",
+  homeAddBody: "Add a ring, chain, bar or coin",
   exploreFirst: "Explore first",
   seePro: "See Pro plans",
   demo: {
@@ -200,7 +200,7 @@ const tr: OnboardingCopy = {
   proHaveNote: "Tüm özellikler açık. Gold Pricer'ı desteklediğiniz için teşekkürler.",
   addFirstGold: "İlk altınımı ekle",
   homeAddTitle: "Altınınız bugün ne kadar eder?",
-  homeAddBody: "Bir yüzük, zincir, külçe ya da altın para ekleyin, bugünkü fiyatla değerini görün.",
+  homeAddBody: "Yüzük, zincir, külçe ya da altın para ekleyin",
   exploreFirst: "Önce keşfet",
   seePro: "Pro planlarını gör",
   demo: {
@@ -271,7 +271,7 @@ const hi: OnboardingCopy = {
   proHaveNote: "सब कुछ अनलॉक है। Gold Pricer का साथ देने के लिए धन्यवाद।",
   addFirstGold: "अपना पहला सोना जोड़ें",
   homeAddTitle: "आपके सोने की कीमत कितनी है?",
-  homeAddBody: "अंगूठी, चेन, बार या सिक्का जोड़ें और आज के भाव पर उसकी कीमत देखें।",
+  homeAddBody: "अंगूठी, चेन, बार या सिक्का जोड़ें",
   exploreFirst: "पहले देखें",
   seePro: "Pro प्लान देखें",
   demo: {

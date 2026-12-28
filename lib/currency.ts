@@ -149,8 +149,9 @@ export function formatInCurrency(
 ): string {
   const value = usd * state.rate;
   const zeroDecimal = ZERO_DECIMAL.has(state.code);
-  const decimals =
-    opts?.decimals ?? (zeroDecimal ? 0 : Math.abs(value) >= 10000 ? 0 : 2);
+  const decimals = zeroDecimal
+    ? 0
+    : (opts?.decimals ?? (Math.abs(value) >= 10000 ? 0 : 2));
   const num = Math.abs(value).toLocaleString("en-US", {
     minimumFractionDigits: opts?.compact ? 0 : decimals,
     maximumFractionDigits: decimals,
