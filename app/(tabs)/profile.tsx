@@ -23,6 +23,7 @@ import { useReferral } from "@/context/ReferralContext";
 import { useSubscription } from "@/context/SubscriptionContext";
 import { LoginScreen } from "@/components/LoginScreen";
 import { REFERRAL_TARGET } from "@/lib/referral";
+import { openWriteReview } from "@/lib/rating";
 
 function MenuRow({
   icon,
@@ -345,6 +346,15 @@ export default function ProfileScreen() {
             onPress={() => {
               Haptics.selectionAsync();
               router.push({ pathname: "/welcome", params: { mode: "tour", replay: "1" } });
+            }}
+          />
+          <MenuRow
+            icon="star"
+            label="Rate Gold Pricer"
+            value="App Store"
+            onPress={() => {
+              Haptics.selectionAsync();
+              openWriteReview();
             }}
             isLast
           />
