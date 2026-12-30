@@ -49,6 +49,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - DONE 2026-12-18, v1.2.2 build 60 (experiment 8; waiting for App Review): one-tap "Where did you hear about us?" on intro page 1, `acquisition_source` event, `acq_source` on paywall_view, gold_added, subscribe_success; `acquisition` in `/v1/admin/stats`. Still open: session_id, app version, OS and locale.
 - DONE 2026-12-18, v1.2.2 build 60 (experiment 9; waiting for App Review): `from` (the paywall source) on `subscribe_success`, so each sale is credited to the offer that made it; `preview: own|example` on the history card's `pro_gate_tap`.
 - DONE 2026-12-22, v1.2.4 build 62 (not submitted for review): `add_gold_open` with `from` (onboarding_scan, onboarding_end, home_card, portfolio) and `holdings`; `onboarding_step` now also has `page`.
+- DONE 2026-12-30, v1.2.6 build 64 (not submitted for review): `rating_prompted` now has `reason` (launch | gold_added); new `rating_row_tap` (Profile "Rate Gold Pricer").
 - Purchase chain with one shared `transaction_id`, `device_id`, `user_id`: purchase_start, purchase_cancel, purchase_fail (with error code), purchase_verified_client, server_verify_ok / server_verify_fail, plan_set. Tell the server the plan for anonymous devices too.
 - Paywall: paywall_view with from, plan shown, price, variant; plus paywall_dismiss and plan_selected.
 - Screens and actions: screen_view per screen, plus key action events.
@@ -70,6 +71,7 @@ Keep entries short, dated, and factual. Mark anything unverified as "unverified"
 - Sessions without git credentials commit through GitHub's web upload page, straight to main.
 
 ## Session log (newest first; one line per session)
+- 2026-12-30 (cloud project session): owner asked for App Store ratings from regular users. The star sheet already existed (lib/rating.ts: 5+ opens, 3+ days, installed 3+ days, 120-day re-ask, iOS caps ~3/year). Added a second, happier moment (right after a regular saves gold) and a "Rate Gold Pricer" row in Profile (opens the App Store write-a-review page). v1.2.6 (build 64), not submitted. Typecheck and tests pass; not tried on an iPhone. Website HTTPS outage still open (AGENTS task 7); this session cannot reach the Mac or a browser.
 - 2026-12-28 (Monday growth run): no GitHub access in the session, so nothing was pushed or shipped from it and CI was not checked. 17 downloads Dec 20-26 (21 the week before), 0 sales, 0 of 28 new installs added gold. The subscription events since 19 Dec are one TestFlight account (annual plan renewing daily), not revenue; wrote a backend fix that separates them (`testSubEvents`). No `acquisition_source` events yet, so v1.2.2 is probably not live (unverified).
 - 2026-12-27 (Mac session): goldpricer.app is back. Moussa verified the Namecheap contact email, DNS returned to GitHub Pages, all pages, http and www checked over HTTPS; closed 4a and AGENTS task 7.
 - 2026-12-27 (Mac session): found the real cause of the goldpricer.app outage, Namecheap's contact-verification suspension (since 22 Dec), not GitHub Pages; corrected 4a and AGENTS task 7; waiting for Moussa to verify the email.

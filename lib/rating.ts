@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import * as StoreReview from "expo-store-review";
 
 import { track } from "./analytics";
@@ -39,6 +39,43 @@ async function saveState(state: RatingState): Promise<void> {
   } catch {}
 }
 
+const APP_STORE_ID = "6787368502";
+
+function isEngaged(state: RatingState, now: number): boolean {
+  return (
+    state.opens >= MIN_OPENS &&
+    state.dayCount >= MIN_DAYS &&
+    now - state.firstOpenAt >= MIN_AGE_MS
+  );
+}
+
+/** Ask iOS for the star sheet if this user is a regular and we have not asked lately. */
+async function askIfDue(reason: string, delayMs: number): Promise<void> {
+  if (Platform.OS !== "ios") return;
+  const state = await loadState();
+  const now = Date.now();
+  if (!isEngaged(state, now) || now - state.lastAskAt < REASK_MS) return;
+
+  setTimeout(async () => {
+    try {
+      // Stand down while the first-launch intro is still the user's experience.
+      const onboarded = await AsyncStorage.getItem(ONBOARDING_KEY);
+      if (!onboarded) return;
+      if (!(await StoreReview.isAvailableAsync())) return;
+      const fresh = await loadState();
+      if (Date.now() - fresh.lastAskAt < REASK_MS) return;
+      fresh.lastAskAt = Date.now();
+      await saveState(fresh);
+      track("rating_prompted", {
+        opens: fresh.opens,
+        days: fresh.dayCount,
+        reason,
+      });
+      await StoreReview.requestReview();
+    } catch {}
+  }, delayMs);
+}
+
 /**
  * Count this cold start and, when the user has become a regular, ask iOS
  * to show the rating sheet. Call once per launch; it waits out the splash
@@ -56,25 +93,26 @@ export async function noteAppOpenForRating(): Promise<void> {
   }
   await saveState(state);
 
-  const now = Date.now();
-  const engaged =
-    state.opens >= MIN_OPENS &&
-    state.dayCount >= MIN_DAYS &&
-    now - state.firstOpenAt >= MIN_AGE_MS;
-  const rested = now - state.lastAskAt >= REASK_MS;
-  if (!engaged || !rested) return;
+  // Let the app settle (splash, price load) before asking.
+  await askIfDue("launch", 12_000);
+}
 
-  // Let the app settle (splash, price load) before asking, and stand down
-  // if the first-launch intro is still the user's current experience.
-  setTimeout(async () => {
-    try {
-      const onboarded = await AsyncStorage.getItem(ONBOARDING_KEY);
-      if (!onboarded) return;
-      if (!(await StoreReview.isAvailableAsync())) return;
-      state.lastAskAt = Date.now();
-      await saveState(state);
-      track("rating_prompted", { opens: state.opens, days: state.dayCount });
-      await StoreReview.requestReview();
-    } catch {}
-  }, 12_000);
+/**
+ * A happy moment (the user just saved gold): a regular who has not been
+ * asked lately gets the star sheet once the save animation is done.
+ */
+export function askForRatingAfterWin(reason: string): void {
+  askIfDue(reason, 1_500).catch(() => {});
+}
+
+/** Profile's "Rate Gold Pricer" row: open the App Store's write-a-review page. */
+export async function openWriteReview(): Promise<void> {
+  track("rating_row_tap", {});
+  const url = `itms-apps://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`;
+  const web = `https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`;
+  try {
+    await Linking.openURL(Platform.OS === "ios" ? url : web);
+  } catch {
+    Linking.openURL(web).catch(() => {});
+  }
 }

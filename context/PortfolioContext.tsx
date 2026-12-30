@@ -9,6 +9,7 @@ import React, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { track, flush } from "@/lib/analytics";
+import { askForRatingAfterWin } from "@/lib/rating";
 import { acqProps } from "@/lib/acquisition";
 import type { GoldType } from "@/lib/goldType";
 
@@ -120,6 +121,7 @@ export function PortfolioProvider({
         ...acqProps(),
       });
       flush().catch(() => {});
+      askForRatingAfterWin("gold_added");
     },
     [persist]
   );
