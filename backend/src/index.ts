@@ -34,6 +34,7 @@ import { computeStats } from "./stats.js";
 import { getCuratedNews } from "./news.js";
 import { runAgentTurn } from "./agent.js";
 import { getAppleReport } from "./apple.js";
+import { pushAudience, savePushToken, sendBroadcast } from "./push.js";
 
 const REFERRAL_TARGET = 10;
 
@@ -334,6 +335,44 @@ app.post("/v1/admin/chat", requireAdmin, async (c) => {
     return c.json(result);
   } catch (err: any) {
     return c.json({ error: String(err?.message ?? err) }, 502);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Push notifications the owner writes and sends from the dashboard
+// ---------------------------------------------------------------------------
+
+const pushTokenBody = z.object({
+  deviceId: deviceIdSchema,
+  token: z.string().regex(/^[0-9a-f]{64,200}$/i),
+  enabled: z.boolean(),
+  env: z.enum(["production", "sandbox"]).default("production"),
+});
+
+// No sign-in needed: an APNs token plus the random install id, nothing personal.
+app.post("/v1/push/register", async (c) => {
+  const parsed = pushTokenBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "bad request" }, 400);
+  const { deviceId, token, enabled, env } = parsed.data;
+  touchDevice(deviceId, null);
+  savePushToken(deviceId, token.toLowerCase(), enabled, env);
+  return c.json({ ok: true });
+});
+
+app.get("/v1/admin/push", requireAdmin, (c) => c.json(pushAudience()));
+
+const broadcastBody = z.object({
+  title: z.string().trim().min(1).max(60),
+  body: z.string().trim().min(1).max(178),
+});
+
+app.post("/v1/admin/push/send", requireAdmin, async (c) => {
+  const parsed = broadcastBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Title (max 60) and message (max 178) are required." }, 400);
+  try {
+    return c.json(await sendBroadcast(parsed.data.title, parsed.data.body));
+  } catch (err: any) {
+    return c.json({ error: String(err?.message ?? err) }, 503);
   }
 });
 

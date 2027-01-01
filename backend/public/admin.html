@@ -115,6 +115,23 @@
   </div>
 
   <div class="card wide" style="margin-top:14px">
+    <h3>Send a push notification</h3>
+    <div class="hint" id="pushInfo" style="margin-bottom:10px">Loading…</div>
+    <input id="pushTitle" maxlength="60" placeholder="Title, e.g. Gold just hit a record high"
+      style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:#101014;color:var(--text);font-size:14px;margin-bottom:8px" />
+    <textarea id="pushBody" maxlength="178" rows="3" placeholder="Message, e.g. Open Gold Pricer to see what your gold is worth today."
+      style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:#101014;color:var(--text);font-size:14px;font-family:inherit;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      <button id="pushSend" onclick="sendPush()"
+        style="padding:11px 18px;border:0;border-radius:10px;background:var(--gold);font-weight:700;cursor:pointer">Send to everyone</button>
+      <span class="hint" id="pushCount"></span>
+    </div>
+    <div class="err" id="pushErr" style="margin-top:6px"></div>
+    <div class="hint" id="pushResult" style="margin-top:6px"></div>
+    <div class="hint" id="pushRecent" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card wide" style="margin-top:14px">
     <h3>Copilot — ask anything about your app</h3>
     <div id="chatLog" style="display:flex;flex-direction:column;gap:10px;max-height:380px;overflow-y:auto;margin-bottom:12px"></div>
     <div style="display:flex;gap:8px">
@@ -232,6 +249,7 @@ async function render() {
     '<tr><td colspan="2" style="color:var(--muted)">Connect App Store Server Notifications to see revenue events.</td></tr>';
 
   loadUsers();
+  loadPush();
 }
 
 async function loadUsers() {
@@ -267,6 +285,55 @@ function chatBubble(role, text) {
   return div;
 }
 
+
+let PUSH_REACH = 0;
+function escHtml(t) { return String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+async function loadPush() {
+  const info = document.getElementById("pushInfo");
+  try {
+    const res = await fetch("/v1/admin/push", { headers: { Authorization: "Bearer " + TOKEN } });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "HTTP " + res.status);
+    PUSH_REACH = d.reachable;
+    info.textContent = d.configured
+      ? `${d.reachable} phone(s) with notifications on will get it.` + (d.testDevices ? ` (+${d.testDevices} test phone(s))` : "")
+      : `Not switched on yet: Apple push key missing on Railway. ${d.reachable} phone(s) are already registered.`;
+    document.getElementById("pushSend").disabled = !d.configured;
+    document.getElementById("pushRecent").innerHTML = (d.recent || []).length
+      ? "Recent: " + d.recent.map((r) => `<br>${new Date(r.created_at).toLocaleString()} · <b>${escHtml(r.title)}</b> · sent ${r.sent}, failed ${r.failed}`).join("")
+      : "";
+  } catch (e) {
+    info.textContent = "Could not load push status: " + e.message;
+  }
+}
+async function sendPush() {
+  const title = document.getElementById("pushTitle").value.trim();
+  const body = document.getElementById("pushBody").value.trim();
+  const err = document.getElementById("pushErr");
+  const out = document.getElementById("pushResult");
+  const btn = document.getElementById("pushSend");
+  err.textContent = ""; out.textContent = "";
+  if (!title || !body) { err.textContent = "Write a title and a message first."; return; }
+  if (!confirm(`Send this to ${PUSH_REACH} phone(s) now? It cannot be undone.\n\n${title}\n${body}`)) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch("/v1/admin/push/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
+      body: JSON.stringify({ title, body }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "HTTP " + res.status);
+    out.textContent = `Sent to ${d.sent} of ${d.audience}.` + (d.failed ? ` ${d.failed} failed (${Object.entries(d.reasons).map(([k, v]) => k + " " + v).join(", ")}).` : "");
+    document.getElementById("pushTitle").value = "";
+    document.getElementById("pushBody").value = "";
+    loadPush();
+  } catch (e) {
+    err.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
 async function sendChat() {
   const input = document.getElementById("chatInput");
   const btn = document.getElementById("chatSend");

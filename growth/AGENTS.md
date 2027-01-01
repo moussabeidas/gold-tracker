@@ -38,6 +38,13 @@ and who did it; move finished items to "Done".
 
 Show Moussa each screen before saving; never change anything not listed.
 
+8. Switch on owner push broadcasts (added 2026-01-01; code is live in v1.2.7 build 65 and the backend). Show Moussa each screen before saving:
+   a. developer.apple.com > Certificates, IDs & Profiles > Identifiers > com.mbeidas.goldtracker: tick Push Notifications, Save.
+   b. Keys > +: name "Gold Pricer push", tick Apple Push Notifications service (APNs), Continue, Register, Download the .p8 (only once). Note the Key ID.
+   c. Railway > gold-tracker backend > Variables: APNS_KEY_ID = that Key ID, APNS_TEAM_ID = P2TSL4VJ5H, APNS_PRIVATE_KEY = the full .p8 text. Never paste these anywhere else.
+   d. Profiles: edit the "Gold Tracker" App Store distribution profile (app, not widget), Save/regenerate, Download. Replace `store-assets/Gold_Tracker_Production.mobileprovision` in the repo with it (same file name; GitHub web upload works). The CI log should then say "Profile has Push Notifications: kept aps-environment".
+   e. Bump app.json buildNumber, let CI upload, install from TestFlight, allow notifications, then check the dashboard's "Send a push notification" card counts the phone.
+
 ### For the growth runs
 
 (none queued)

@@ -10,6 +10,7 @@ import { fetchNews } from "./marketData";
 import { fetchGoldDay, fetchSpot } from "./goldMarket";
 import { formatInCurrency, loadCurrencyState } from "./currency";
 import { isProEntitled } from "./entitlement";
+import { syncPushToken } from "./push";
 
 // Price-alert engine. Preferences live in AsyncStorage; a background task
 // polls the spot price every ~15+ minutes (iOS decides the exact cadence)
@@ -81,6 +82,8 @@ export async function saveAlertPrefs(prefs: AlertPrefs): Promise<void> {
  */
 export async function reportNotificationSettings(): Promise<void> {
   if (Platform.OS === "web") return;
+  // Keep the server's push list in step with the permission (owner broadcasts).
+  syncPushToken().catch(() => {});
   try {
     const perm = await Notifications.getPermissionsAsync();
     const prefs = await loadAlertPrefs();
