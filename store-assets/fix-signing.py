@@ -50,12 +50,32 @@ def patch_block(body: str, bundle_id: str) -> str:
 def strip_push_entitlement(pbxproj_path: str) -> None:
     """Remove aps-environment from the app's entitlements.
 
-    expo-notifications' autolinked config plugin injects it, but we only use
-    LOCAL notifications — no push — and the distribution profile doesn't
-    carry the Push Notifications capability, so archiving fails with it in.
+    expo-notifications' autolinked config plugin injects it, and archiving
+    fails with it in while the distribution profile lacks the Push
+    Notifications capability. Kept when the profile has it.
     """
     ios_dir = os.path.dirname(os.path.dirname(pbxproj_path))
     root = os.path.dirname(ios_dir)
+    # Once the App ID has Push Notifications and the distribution profile is
+    # regenerated, the profile itself carries aps-environment: keep the
+    # entitlement (as production) so owner broadcasts reach phones.
+    profile = os.path.join(root, "store-assets", "Gold_Tracker_Production.mobileprovision")
+    try:
+        has_push = b"aps-environment" in open(profile, "rb").read()
+    except OSError:
+        has_push = False
+    if has_push:
+        for ent in glob.glob(os.path.join(root, "ios", "*", "*.entitlements")):
+            text = open(ent).read()
+            fixed = re.sub(
+                r"(<key>aps-environment</key>\s*<string>)[^<]*(</string>)",
+                r"\1production\2",
+                text,
+            )
+            if fixed != text:
+                open(ent, "w").write(fixed)
+        print("Profile has Push Notifications: kept aps-environment (production)")
+        return
     for ent in glob.glob(os.path.join(root, "ios", "*", "*.entitlements")):
         text = open(ent).read()
         cleaned = re.sub(
