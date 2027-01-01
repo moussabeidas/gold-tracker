@@ -74,6 +74,16 @@ export function computeStats() {
     )
     .all(now - 7 * DAY) as { name: string; n: number }[];
 
+  // Which app builds people are on, last 7 days (null = builds that don't send
+  // it). Someone who updated mid-week counts under each build they used.
+  const builds = db
+    .prepare(
+      `SELECT app_build AS build, COUNT(DISTINCT ${ACTOR}) AS people
+       FROM events WHERE created_at > ? AND ${ACTOR} IS NOT NULL
+       GROUP BY app_build ORDER BY CAST(app_build AS INTEGER) DESC`
+    )
+    .all(now - 7 * DAY) as { build: string | null; people: number }[];
+
   // Where users are (ISO code from their sign-in connection).
   const countries = db
     .prepare(
@@ -145,20 +155,21 @@ export function computeStats() {
   };
 
   // Aggregate portfolio held across the user base — each user's latest
-  // portfolio_snapshot event carries {holdings, grams, invested_usd}.
+  // portfolio_snapshot event carries {holdings, grams, invested_usd}. Events in
+  // one batch can share a timestamp; rowid breaks the tie so nobody counts twice.
   const portfolio = db
     .prepare(
       `SELECT COUNT(*) AS holders,
               COALESCE(SUM(CAST(json_extract(props, '$.grams') AS REAL)), 0) AS grams,
               COALESCE(SUM(CAST(json_extract(props, '$.invested_usd') AS REAL)), 0) AS invested
-       FROM events e
-       WHERE name = 'portfolio_snapshot' AND ${ACTOR} IS NOT NULL
-         AND CAST(json_extract(props, '$.holdings') AS INTEGER) > 0
-         AND created_at = (
-           SELECT MAX(created_at) FROM events e2
-           WHERE COALESCE(e2.user_id, e2.device_id) = COALESCE(e.user_id, e.device_id)
-             AND e2.name = 'portfolio_snapshot'
-         )`
+       FROM (
+         SELECT props, ROW_NUMBER() OVER (
+           PARTITION BY ${ACTOR} ORDER BY created_at DESC, rowid DESC
+         ) AS rn
+         FROM events
+         WHERE name = 'portfolio_snapshot' AND ${ACTOR} IS NOT NULL
+       )
+       WHERE rn = 1 AND CAST(json_extract(props, '$.holdings') AS INTEGER) > 0`
     )
     .get() as { holders: number; grams: number; invested: number };
 
@@ -202,7 +213,7 @@ export function computeStats() {
               CAST(json_extract(props, '$.invested_usd') AS REAL) AS invested
        FROM events
        WHERE name = 'portfolio_snapshot' AND ${ACTOR} IS NOT NULL
-       ORDER BY created_at`
+       ORDER BY created_at, rowid`
     )
     .all() as {
     user_id: string;
@@ -273,6 +284,7 @@ export function computeStats() {
     acquisition,
     countries,
     topEvents,
+    builds,
     topReferrers,
     subEvents,
     testSubEvents,

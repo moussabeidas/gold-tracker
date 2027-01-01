@@ -205,6 +205,8 @@ const deviceIdSchema = z.string().regex(/^d_[a-z0-9]{8,40}$/);
 
 const eventsBody = z.object({
   deviceId: deviceIdSchema.optional(),
+  // iOS build number, e.g. "65". A bad value is dropped, never the batch.
+  appBuild: z.string().regex(/^\d{1,9}$/).optional().catch(undefined),
   events: z
     .array(
       z.object({
@@ -230,7 +232,7 @@ app.post("/v1/events", requireUser, async (c) => {
   const deviceId = parsed.data.deviceId ?? null;
   if (deviceId) touchDevice(deviceId, userId);
   for (const ev of parsed.data.events) {
-    recordEvent(userId, ev.name, ev.props, deviceId);
+    recordEvent(userId, ev.name, ev.props, deviceId, parsed.data.appBuild);
   }
   return c.json({ ok: true, ingested: parsed.data.events.length });
 });
@@ -245,7 +247,7 @@ app.post("/v1/events/anon", async (c) => {
   const device = touchDevice(deviceId, null);
   noteDeviceCountry(c.req.header("x-forwarded-for"), deviceId, device.country);
   for (const ev of parsed.data.events) {
-    recordEvent(null, ev.name, ev.props, deviceId);
+    recordEvent(null, ev.name, ev.props, deviceId, parsed.data.appBuild);
   }
   return c.json({ ok: true, ingested: parsed.data.events.length });
 });

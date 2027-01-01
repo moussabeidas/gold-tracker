@@ -26,7 +26,8 @@ const SYSTEM_PROMPT = `You are the operations copilot for Gold Pricer, an iOS ap
 The backend is SQLite with these tables:
 - users(id, apple_sub, email, first_name, last_name, invite_code, referred_by, plan, created_at, last_seen_at) — timestamps are epoch milliseconds; plan is 'free' | 'tracker_monthly' | 'tracker_annual' | 'lifetime'
 - referrals(id, referrer_id, referee_id, status, created_at)
-- events(id, user_id, name, props, created_at) — analytics events; key names: app_open, gold_added, paywall_view, subscribe_success, share_price, referral_share, auth, referral_redeemed
+- devices(id, user_id, country, created_at, last_seen_at) — one row per app install; user_id is null until sign-in. Most people never sign in, so count new installs here, not in users
+- events(id, user_id, device_id, name, props, app_build, created_at) — analytics events; device_id is a column, not a prop, and one person = COALESCE(user_id, device_id); app_build is null for builds that don't send it; key names: app_open, gold_added, paywall_view, subscribe_success, share_price, referral_share, auth, referral_redeemed
 - subscription_events(id, notification_type, subtype, product_id, original_transaction_id, environment, created_at) — environment is Production, Sandbox (TestFlight and test purchases, never revenue) or Unknown; from App Store Server Notifications
 
 Use your tools to answer with real data, not guesses. Prefer get_stats for overview questions and query_database for anything specific. When asked to change something, confirm what you changed. Money context: Pro pricing is $4.99/month, $29.99/year, $79.99 lifetime; free tier is 2 portfolio slots; the referral program grants +1 slot per verified referral and 6 months of Pro at 10.
@@ -43,7 +44,7 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_database",
     description:
-      "Run a read-only SQL SELECT against the SQLite database (tables: users, referrals, events, subscription_events). Call this for any specific question get_stats doesn't answer — cohorts, per-user history, counts with custom filters, time comparisons. Timestamps are epoch ms; use e.g. created_at > (strftime('%s','now') - 7*86400) * 1000 for 'last 7 days'. Results are capped at 200 rows — aggregate rather than dumping raw rows.",
+      "Run a read-only SQL SELECT against the SQLite database (tables: users, devices, referrals, events, subscription_events). Call this for any specific question get_stats doesn't answer — cohorts, per-user history, counts with custom filters, time comparisons. Timestamps are epoch ms; use e.g. created_at > (strftime('%s','now') - 7*86400) * 1000 for 'last 7 days'. Results are capped at 200 rows — aggregate rather than dumping raw rows.",
     input_schema: {
       type: "object",
       properties: {

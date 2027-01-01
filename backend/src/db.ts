@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS subscription_events (
 for (const ddl of [
   "ALTER TABLE users ADD COLUMN country TEXT",
   "ALTER TABLE events ADD COLUMN device_id TEXT",
+  "ALTER TABLE events ADD COLUMN app_build TEXT",
   "ALTER TABLE subscription_events ADD COLUMN environment TEXT",
 ]) {
   try {
@@ -214,16 +215,18 @@ export function recordEvent(
   userId: string | null,
   name: string,
   props?: unknown,
-  deviceId?: string | null
+  deviceId?: string | null,
+  appBuild?: string | null
 ): void {
   db.prepare(
-    "INSERT INTO events (id, user_id, device_id, name, props, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    "INSERT INTO events (id, user_id, device_id, name, props, app_build, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   ).run(
     randomUUID(),
     userId,
     deviceId ?? null,
     name,
     props ? JSON.stringify(props) : null,
+    appBuild ?? null,
     Date.now()
   );
 }
