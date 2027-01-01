@@ -79,3 +79,18 @@ have been turned into playbook rules and no longer need the story.
   data shows no sign of them reaching new users by Dec 28. Rule: check for a
   version's own new events before judging it, and don't stack more builds
   behind an unreleased one.
+- **GitHub refused a second run in a row (Dec 31, 2026).** Same cause as Dec 28:
+  the repo is not attached to the routine. This time the folder was empty too;
+  a plain read-only `git clone` worked. Rule: the fix belongs to Moussa and leads
+  the report until it is done; still measure and send a patch.
+- **The copilot gave wrong counts of people (Dec 31, 2026).** Its instructions
+  leave out the `devices` table and `events.device_id`, so it counted only
+  signed-in people (4 new instead of 21). Rule: put the schema in the question,
+  and check its totals against `/v1/admin/stats`. Fix prepared in the Dec 31 patch.
+- **A dashboard total can be a bug (Dec 31, 2026).** "Gold tracked" said 12,588 g
+  while its own history said 2,860 g. Two snapshots saved in the same
+  millisecond were both counted. Rule: when two of our numbers disagree, find
+  out why before reporting either.
+- **Tester activity hides in small numbers (Dec 31, 2026).** Every event from the
+  newer builds came from one account, the TestFlight one. Rule: count distinct
+  people, and new installs only, before calling a version live.

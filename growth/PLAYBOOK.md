@@ -47,7 +47,9 @@ first $100/month proceeds → $1,000/month.
 - Known gaps (updated Dec 18): the App Store Server Notifications URL is now
   set, so `subscription_events` should fill from the next purchase or refund.
   The admin copilot (`/v1/admin/chat`) works again; it can pull one person's
-  timeline or group paywall_view by where it opened. Social viewers show up as
+  timeline or group paywall_view by where it opened. State the schema in the
+  question (`devices` table, `events.device_id` column, person =
+  `COALESCE(user_id, device_id)`), ask for no ids, print only `reply`. Social viewers show up as
   App Store Search until the app asks where people heard about it.
 - First buyer (Dec 12): held real gold (added 22.5 g on day 1), bought 22 days
   later, 12 seconds after tapping the locked portfolio-history chart. Lesson to
@@ -110,7 +112,8 @@ Mac session), after a quick OK.
 
 ## The loop (each run)
 
-0. **Access check**: `gh api repos/moussabeidas/gold-tracker --jq .full_name`,
+0. **Access check**: if the repo folder is missing, `git clone` it (read-only
+   works without GitHub access). Then `gh api repos/moussabeidas/gold-tracker --jq .full_name`,
    `git push --dry-run origin HEAD`, and `/v1/admin/stats`. If GitHub is
    refused, notify Moussa (the repo must be attached to the routine), still
    measure, commit locally and send him the work as a patch file. Don't look
@@ -123,7 +126,8 @@ Mac session), after a quick OK.
 4. **Evaluate**: for each experiment marked `running`, compare against its
    success criterion. Only judge after it has been live ≥7 days or has
    enough data (see LEARNINGS on sample size). First confirm its version is
-   live: its own new events appear from new installs. If it isn't, getting it
+   live: its own new events appear from new installs, not just from the tester
+   account (the one with daily `subscribe_success`). If it isn't, getting it
    released outranks building the next one. Mark kept / reverted /
    inconclusive with the numbers.
 5. **Decide**: pick the next experiment from the backlog below — the
@@ -146,8 +150,8 @@ unless Monday's run was blocked, in which case do Monday's job.
 
 1. ~~Free trial on Pro Annual~~ — live since Dec 17 2026 (experiment 7).
    Remind Moussa to renew the offer a month before it ends on Feb 28 2030.
-2. **Next to build:** record app build on every analytics event (send `appBuild` from the app,
-   store it in `events`) so experiments can be attributed by build.
+2. **Next to build:** app build on every analytics event. Backend half prepared
+   Dec 31 (check it is merged); app half is specified in EXPERIMENTS.md notes.
 3. Paywall: social proof / price anchoring (e.g. show the per-month price
    of Annual first, savings vs monthly) — A/B only once traffic allows.
 4. Re-engagement: weekly portfolio summary notification for people who

@@ -11,7 +11,7 @@ a queued task.** Route each task to a session that can actually do it.
 |---|---|---|---|
 | **Mac session** ("Gold Pricer setup and API keys") | Moussa's Mac via Remote Control (Claude desktop app) | Browser (Claude in Chrome) with Moussa's logins: App Store Connect, Apple Ads, Railway, developer.apple.com; local files; git | Runs only while the Mac and app are on. Moussa still signs in and approves saves |
 | **Cloud project session** ("Gold price tracking iOS app") | Anthropic cloud, Default environment | GitHub (`gh api` REST), CI builds and TestFlight uploads, code changes, schedule/manage routines | No browser, no Apple/Railway logins, no admin-token network secret |
-| **Growth runs** (routine "Gold Pricer growth run", Mon + Thu 08:00 UTC) | Fresh cloud sessions in the **gold-tracker** environment | Everything the cloud session can, plus reading the dashboard and `/v1/admin/apple` (admin token injected by the proxy); read growth/ and act per PLAYBOOK.md | No browser or Apple logins. GitHub works only if the repo is attached to the routine: on 2026-12-28 it was not (no push, no CI, no PR) |
+| **Growth runs** (routine "Gold Pricer growth run", Mon + Thu 08:00 UTC) | Fresh cloud sessions in the **gold-tracker** environment | Everything the cloud session can, plus reading the dashboard and `/v1/admin/apple` (admin token injected by the proxy); read growth/ and act per PLAYBOOK.md | No browser or Apple logins. GitHub works only if the repo is attached to the routine: on 2026-12-28 and 2026-12-31 it was not (no push, no CI, no PR) |
 
 ## Access that exists outside any session
 
@@ -32,7 +32,7 @@ and who did it; move finished items to "Done".
    instructions, and redo posts already queued but not yet posted (e.g. the James Webb
    film for 25 Dec) to that standard. Added 2026-12-22 (Moussa).
 7. DONE 2026-12-27: goldpricer.app is back (Namecheap had suspended the domain over an unverified contact email; Moussa verified it). See CLAUDE.md 4a.
-8. Check in App Store Connect whether v1.2.2 (build 60) is live. If it is, get Moussa's OK and submit v1.2.5 (build 63), which carries experiment 10; if it was rejected, tell Moussa why. Added 2026-12-28 (growth run).
+8. **Top priority.** Check in App Store Connect whether v1.2.2 (build 60) is live, waiting or rejected; no new install shows its events as of 2026-12-31. If it is live, get Moussa's OK and submit the newest build that uploaded successfully: v1.2.6 (build 64), which includes v1.2.5 and experiment 10, or v1.2.5 (build 63) if 64 is missing. If it was rejected, tell Moussa why. Added 2026-12-28, updated 2026-12-31 (growth runs).
 5. claude.ai Routines: delete "Weekly iPhone Duo readiness check" (already disabled).
    - 2026-12-18 status: still disabled (last ran 14 Dec). Sessions can't delete routines; Moussa deletes it at claude.ai/code/routines.
 
@@ -47,7 +47,7 @@ Show Moussa each screen before saving; never change anything not listed.
 
 ### For the growth runs
 
-(none queued)
+1. If the 2026-12-31 patch is not on main yet (look for `app_build` in backend/src/db.ts), re-check it and merge it once GitHub access works. Then confirm `/v1/admin/stats` shows `builds` and about 2,860 g of gold.
 
 ## Done
 
